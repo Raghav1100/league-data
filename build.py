@@ -68,7 +68,7 @@ def build():
     # One line per player, with a value for each week, to keep the file small. The page unpacks it.
     t_players = [{**about(i), "pts": [scored(i, g) for g in weeks_so_far], "played": [played(i, g) for g in weeks_so_far],
                   "cost": [price(i, g) / 10 for g in weeks_so_far], "owned": [owned_by(i, g) for g in weeks_so_far],
-                  **{short: [stat(i, g, full) for g in weeks_so_far] for short, full in STATS.items()}, "news": who[i]["news"] or ""} for i in sorted(shown)]
+                  **{short: [stat(i, g, full) for g in weeks_so_far] for short, full in STATS.items()}, "news": who[i]["news"] or "", "status": who[i]["status"]} for i in sorted(shown)]
 
     t_picks, t_weeks = [], []
     for m in teams:
@@ -97,7 +97,7 @@ def build():
     chip = {(w["manager"], w["gw"]): w["chip"] for w in t_weeks}
     carried = {m: [p["element"] for p in squad[m, last - 1 if chip[m, last] == "freehit" and last > 1 else last]] for m in teams}
     upcoming = [e["id"] for e in meta["events"] if e["id"] > last][:5]
-    t_forecast, ahead = forecast.outlook(carried, upcoming, players, points, read("fixtures.json"), read("clubs.json"), name)
+    t_forecast, ahead, strength = forecast.outlook(carried, upcoming, players, points, read("fixtures.json"), read("clubs.json"), name)
     by_name = {n: i for i, n in name.items()}
     for row in t_players:
         row["next"] = ahead.get(by_name[row["player"]], [])
@@ -107,7 +107,7 @@ def build():
     league = {
         "info": {"last": last, "final": sorted(final), "built": datetime.now(timezone.utc).isoformat(timespec="minutes"),
                  "events": [{"id": e["id"], "deadline": e["deadline_time"]} for e in meta["events"]],
-                 "codes": {name[i]: who[i]["code"] for i in shown}, "clubs": {p["club"]: p["team_code"] for p in players}, "test": forecast.backtest(players, points, read("fixtures.json"), read("clubs.json"), regulars, sorted(final))},
+                 "strength": strength, "codes": {name[i]: who[i]["code"] for i in shown}, "clubs": {p["club"]: p["team_code"] for p in players}, "test": forecast.backtest(players, points, read("fixtures.json"), read("clubs.json"), regulars, sorted(final))},
         "picks": t_picks, "players": t_players, "weeks": t_weeks, "transfers": t_transfers,
         "holdings": t_holdings, "priceMoves": t_moves, "forecast": t_forecast,
     }

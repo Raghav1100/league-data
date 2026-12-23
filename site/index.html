@@ -162,6 +162,16 @@
     <div class="lg-panel" data-draw="peer-squad"></div>
     <div class="lg-tools"><span class="lg-seg" role="group" aria-label="What the table shows"><button type="button" data-view="view=stats">How they are doing</button><button type="button" data-view="view=ahead">Coming fixtures</button></span></div>
     <div class="lg-panel" id="peer-detail" data-draw="peer-table"></div>
+    <h3 class="lg-h3" id="ideas">Transfer ideas</h3>
+    <p class="lg-note">Who to sell and who to buy, judged by what the swap adds to the team&rsquo;s best eleven. Injured and suspended players are never suggested.</p>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="Whose squad"><button type="button" data-view="peer=Arsh">Arsh</button><button type="button" data-view="peer=Raghav">Raghav</button><button type="button" data-view="peer=Mohit">Mohit</button></span>
+      <span class="lg-tool-n">Transfers</span><span class="lg-seg" role="group" aria-label="How many transfers"><button type="button" data-view="moves=1">One</button><button type="button" data-view="moves=2">Two</button><button type="button" data-view="moves=3">Three</button></span>
+      <span class="lg-tool-n">Best for</span><span class="lg-seg" role="group" aria-label="How far ahead"><button type="button" data-view="span=1">Next match</button><button type="button" data-view="span=3">Next three</button><button type="button" data-view="span=5">Next five</button></span>
+    </div>
+    <p class="lg-verdict" data-draw="idea-line"></p>
+    <p class="lg-note" data-draw="idea-note"></p>
+    <div class="lg-ideas" data-draw="idea-cards"></div>
   </section>
 
   <section class="lg-section" id="board">
@@ -326,7 +336,7 @@
     <p>Chips: a Bench Boost is worth what the bench scored, and a Triple Captain is worth the captain&rsquo;s score once more. A Free Hit is compared with last week&rsquo;s team left as it was, with automatic substitutions. A Wildcard adds up its swaps, each counted for as long as the new player stayed.</p>
     <p>Transfer points compare the player bought with the player sold in the same weeks. &ldquo;While he owned him&rdquo; stops counting once the player bought leaves the squad, when the next move takes over. Free Hit moves lasted a week, so they are judged on that week alone. A player bought and moved on again in the same week is skipped, and only the final swap counts.</p>
     <p>What if: bench players come in for starters who did not play, following the usual formation rules, and the vice-captain steps up when the captain is missing. Keeping the gameweek 1 squad also keeps that week&rsquo;s captain and bench order. Best possible elevens use hindsight that nobody had.</p>
-    <p>Expected points assume nobody makes a transfer or plays a chip. Each forecast uses a player&rsquo;s recent minutes, expected goals and assists, saves, bonus and defensive points, adjusted for the opponent and for home or away. The best eleven is picked for each week, and its top player is captained and counts double. <span id="tested"></span> Injury news is updated with everything else.</p>
+    <p>Expected points assume nobody makes a transfer or plays a chip. Each forecast starts with how much a player has been playing and what he does per match: expected goals and assists, saves, bonus and defensive points, with recent weeks counting most. It is then adjusted for the opponent, whose attack and defense are rated separately, so attackers score more against a leaky defense and defenders score more against a blunt attack. Home teams get a small lift. Injured and suspended players score nothing until they are due back, and doubts are marked down by the game&rsquo;s own percentage. <span id="tested"></span> Injury news is updated with everything else.</p>
     <p>Squad value is every player at his current price plus money in the bank, at each gameweek&rsquo;s deadline. A player adds value when his price rises while he is owned. Selling pays back only half of any rise, so value often slips in the week of a sale. That loss is counted against the player sold.</p>
     <p>Player photographs and club badges are supplied by the Premier League.</p>
   </details>

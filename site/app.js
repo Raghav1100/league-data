@@ -572,7 +572,7 @@ window.dash = (() => {
   const P = window.LGP;
   const LAST = INFO.last, LIVE = !INFO.final.includes(LAST), TBC = (g) => !INFO.final.includes(g);
   // What only changes one drawing lives here; what changes a calc goes through dash.setParams.
-  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'pts', mode: 'avg', per: 'total', peer: ORDER[0], mate: '', room: '0.5', rank: 'last', view: 'stats', whole: false, comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
+  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'pts', mode: 'avg', per: 'total', peer: ORDER[0], mate: '', room: '0.5', rank: 'last', moves: '1', span: '3', view: 'stats', whole: false, comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
   const paint = (n, m) => { n.style.setProperty('--mgr', colorOf(m)); n.style.setProperty('--ink', inkOn(colorOf(m))); };
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const GOOD = 'var(--lg-up)', BAD = 'var(--lg-down)';
@@ -602,7 +602,7 @@ window.dash = (() => {
   }));
   each('#dash-root [data-select]', (s) => s.addEventListener('change', () => dash.setParams({ [s.dataset.select]: s.value })));
   each('#dash-root [data-view]', (b) => b.addEventListener('click', () => {
-    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else if (k === 'view') dash.draw('peer-table'); else if (k === 'peer' || k === 'room' || k === 'rank') { if (k === 'peer') { V.mate = ''; try { localStorage.setItem(TEAMKEY, v); } catch { /* lasts for this visit only */ } } drawPeers(); } else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', mode: 'comp-chart', per: 'comp-table', cpos: 'comp-pick' }[k]);
+    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else if (k === 'view') dash.draw('peer-table'); else if (k === 'moves' || k === 'span') drawIdeas(); else if (k === 'peer' || k === 'room' || k === 'rank') { if (k === 'peer') { V.mate = ''; try { localStorage.setItem(TEAMKEY, v); } catch { /* lasts for this visit only */ } } drawPeers(); } else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', mode: 'comp-chart', per: 'comp-table', cpos: 'comp-pick' }[k]);
   }));
   const drawTeam = () => { sync(); ['team-week', 'week-line', 'team-pitch', 'week-why', 'week-stars'].forEach((n) => dash.draw(n)); };
   const stop = () => { clearInterval(V.timer); V.timer = null; };
@@ -1128,6 +1128,7 @@ window.dash = (() => {
   const formTag = (f) => h('span', 'lg-form ' + f.way, { up: '\u25B2 ', down: '\u25BC ', flat: '', none: '' }[f.way] + f.word);
   function fixtureCell(n) {
     const c = h('span', 'lg-fix', h('span', 'lg-fix-v', n.vs.length ? n.vs.map(([o, home]) => `${o} (${home ? 'H' : 'A'})`).join(', ') : 'No match'), h('b', '', num(n.xp, 1)));
+    c.title = n.vs.map(([o]) => { const [a, d] = INFO.strength[o], word = (v, up, down) => (v >= 1.08 ? up : v <= .92 ? down : 'an average'); return `${o}: ${word(a, 'a strong', 'a weak')} attack, ${word(d, 'a leaky', 'a tight')} defense`; }).join('; ');
     c.style.setProperty('--heat', Math.round(Math.max(0, Math.min(1, (n.xp - 1.5) / 5)) * 62) + '%'); return c;
   }
   function ahead(name) {
@@ -1306,7 +1307,8 @@ window.dash = (() => {
     return { me, list, wide, place: placeBy(V.rank), placeBy };
   }
   const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-  const drawPeers = () => { sync(); dash.draw('peer-line'); dash.draw('peer-squad'); dash.draw('peer-table'); };
+  const drawPeers = () => { sync(); dash.draw('peer-line'); dash.draw('peer-squad'); dash.draw('peer-table'); drawIdeas(); };
+  const drawIdeas = () => ['idea-line', 'idea-note', 'idea-cards'].forEach((n) => dash.draw(n));
   // The third place on a card follows how far ahead was picked.
   const trio = () => ['season', 'last', ...(LIST[0].next.length ? [V.rank.startsWith('next') ? V.rank : 'next'] : [])];
   function peerPick() { const sq = squadNow(V.peer); if (!sq.some((r) => r.player === V.mate)) { const out = sq.map((r) => peers(r.player)).filter((q) => !q.wide); V.mate = (d3.greatest(out, (q) => q.place / q.list.length) || { me: { player: sq[0].player } }).me.player; } return sq; }
@@ -1362,6 +1364,94 @@ window.dash = (() => {
     const more = list.length > 12 ? h('button', 'lg-more', V.whole ? 'Show fewer' : `Show all ${list.length}`) : null;
     if (more) { more.type = 'button'; more.addEventListener('click', () => { V.whole = !V.whole; dash.draw('peer-table'); }); }
     el.append(h('div', 'lg-scroll', table), more || '', h('p', 'lg-note', `Green beats ${me.player}.${V.view === 'ahead' ? ' Each match shows the opponent, home or away, and expected points.' : ''}`));
+  });
+
+  // ---- transfer ideas ---------------------------------------------------------------------------------------
+  // Free transfers saved up: one a week, five at most. A Wildcard or Free Hit leaves the saved ones alone.
+  function freeMoves(m) { let have = 1; for (let g = 2; g <= LAST; g++) { const w = rows('weeks').find((r) => r.manager === m && +r.gw === g); if (w.chip === 'wildcard' || w.chip === 'freehit') continue; have = Math.min(5, Math.max(0, have - rows('transfers').filter((t) => t.manager === m && +t.gw === g).length) + 1); } return have; }
+  // The game pays back what he cost plus half of any rise, rounded down to £0.1m.
+  function sellPrice(m, name) { const now = ABOUT.get(name).price, h1 = rows('holdings').find((q) => q.manager === m && q.player === name && !q.sold), paid = h1 ? +h1.cost : now; return now <= paid ? now : Math.round(paid * 10 + Math.floor(Math.round((now - paid) * 10) / 2)) / 10; }
+  const SHAPES = d3.range(3, 6).flatMap((d) => d3.range(1, 4).map((f) => [d, 10 - d - f, f])).filter(([, k]) => k >= 2 && k <= 5);
+  // Expected points of a squad's best eleven in each coming week, captain doubled.
+  function teamXp(list, weeks) {
+    let total = 0;
+    for (let k = 0; k < weeks; k++) {
+      const by = { GK: [], DEF: [], MID: [], FWD: [] }; for (const r of list) by[r.pos].push(r.next[k].xp); for (const q in by) by[q].sort((a, b) => b - a);
+      const run = {}; for (const q of ['DEF', 'MID', 'FWD']) { let t = 0; run[q] = [0, ...by[q].map((v) => (t += v))]; }
+      let best = 0; for (const [d, i, f] of SHAPES) { const t = run.DEF[d] + run.MID[i] + run.FWD[f]; if (t > best) best = t; }
+      total += best + by.GK[0] + Math.max(by.GK[0], by.DEF[0], by.MID[0], by.FWD[0]);
+    }
+    return total;
+  }
+  const ideaCache = {};
+  function ideas(m, count, weeks) {
+    const key = [m, count, weeks].join(); if (ideaCache[key]) return ideaCache[key];
+    const sq = squadNow(m).map((r) => ABOUT.get(r.player)), have = new Set(sq.map((r) => r.player)), bank = +rows('weeks').find((w) => w.manager === m && +w.gw === LAST).bank;
+    const cents = (v) => Math.round(v * 10), purse = cents(bank), sell = new Map(sq.map((r) => [r.player, cents(sellPrice(m, r.player))])), clubs = d3.rollup(sq, (v) => v.length, (r) => r.club);
+    const sumXp = (r) => d3.sum(r.next.slice(0, weeks), (n) => n.xp), base = teamXp(sq, weeks);
+    // Buy only players who are fit, or at worst a slight doubt, and who have been playing. Drop anyone beaten by several cheaper players.
+    const fit = LIST.filter((r) => !have.has(r.player) && (r.status === 'a' || (r.status === 'd' && /75%/.test(r.news))) && r.played.slice(-3).some(Boolean)), pool = {};
+    for (const q of ['GK', 'DEF', 'MID', 'FWD']) { const all = fit.filter((r) => r.pos === q).map((r) => ({ r, xp: sumXp(r), cost: cents(r.price) })); pool[q] = all.filter((a) => all.filter((b) => b.cost <= a.cost && b.xp > a.xp).length < 7); }
+    // Every single swap, with what it does to the team by itself.
+    const swaps = [];
+    for (const o of sq) { const rest = sq.filter((r) => r !== o); for (const c of pool[o.pos]) swaps.push({ out: o, in: c.r, cost: c.cost - sell.get(o.player), gain: teamXp([...rest, c.r], weeks) - base + .02 * (c.xp - sumXp(o)) }); }
+    swaps.sort((a, b) => b.gain - a.gain);
+    const clubOk = (set) => { const n = new Map(clubs); for (const t of set) n.set(t.out.club, n.get(t.out.club) - 1); for (const t of set) { const v = (n.get(t.in.club) || 0) + 1; if (v > 3) return false; n.set(t.in.club, v); } return true; };
+    let found = [];
+    // One transfer is like for like: within £1.0m of the player sold, and affordable.
+    if (count === 1) found = swaps.filter((t) => t.cost <= purse && Math.abs(t.in.price - t.out.price) <= 1.001 && clubOk([t])).slice(0, 60).map((t) => [t]);
+    else {
+      // Pairs and trios only have to fit the total: one swap can free the money for another.
+      const use = swaps.filter((t) => t.gain > (count === 2 ? -4 : -2.5) * Math.max(1, weeks / 2)).slice(0, count === 2 ? 700 : 260), keep = []; let bar = -1e9;
+      const offer = (set, g) => { keep.push([g, set]); if (keep.length > 1600) { keep.sort((a, b) => b[0] - a[0]); keep.length = 500; bar = keep[499][0]; } };
+      const clash = (a, b) => a.out === b.out || a.in === b.in;
+      for (let i = 0; i < use.length; i++) for (let j = i + 1; j < use.length; j++) { const a = use[i], b = use[j]; if (clash(a, b)) continue;
+        if (count === 2) { const g = a.gain + b.gain; if (g <= bar) break; if (a.cost + b.cost <= purse) offer([a, b], g); }
+        else for (let k = j + 1; k < use.length; k++) { const c = use[k], g = a.gain + b.gain + c.gain; if (g <= bar) break; if (a.cost + b.cost + c.cost > purse || clash(a, c) || clash(b, c)) continue; offer([a, b, c], g); } }
+      found = keep.sort((a, b) => b[0] - a[0]).slice(0, 500).map((q) => q[1]).filter(clubOk);
+    }
+    const scored = found.map((set) => { const outs = new Set(set.map((t) => t.out)), next = [...sq.filter((r) => !outs.has(r)), ...set.map((t) => t.in)]; return { set, next, gain: teamXp(next, weeks) - base, spare: (purse - d3.sum(set, (t) => t.cost)) / 10 }; })
+      .sort((a, b) => b.gain - a.gain || b.spare - a.spare);
+    // Four ideas that really differ: no more than one signing in common.
+    const out = [], share = (a, b) => a.set.filter((t) => b.set.some((q) => q.in === t.in)).length;
+    for (const c of scored) { if (out.length === 4) break; if (c.gain < .05 || out.some((o) => share(o, c) > (count === 1 ? 0 : 1)) || (count === 1 && out.filter((o) => o.set[0].out === c.set[0].out).length > 1)) continue; out.push(c); }
+    for (const c of out) c.gains = [1, 3, 5].filter((n) => n <= sq[0].next.length).map((n) => [n, teamXp(c.next, n) - teamXp(sq, n)]);
+    return (ideaCache[key] = { list: out, bank, sell });
+  }
+  const SIDE = { GK: 'attack', DEF: 'attack', MID: 'defense', FWD: 'defense' };
+  // Why this player: his form, and the opponents he meets.
+  function reason(r, weeks) {
+    const S = INFO.strength, foes = r.next.slice(0, weeks).flatMap((n) => n.vs.map(([c]) => c)), all = Object.entries(S), f = form(r.player), k = SIDE[r.pos] === 'defense' ? 1 : 0;
+    // For attackers a leaky defense is good news. For defenders and keepers, a blunt attack is.
+    const order = all.sort((a, b) => (k ? b[1][1] - a[1][1] : a[1][0] - b[1][0])).map(([c]) => c), soft = [...new Set(foes)].filter((c) => order.indexOf(c) < 6).sort((a, b) => order.indexOf(a) - order.indexOf(b)), hard = [...new Set(foes)].filter((c) => order.indexOf(c) >= 15);
+    const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]);
+    const bits = [`${d3.sum(r.pts.slice(-5))} points in his last five weeks`];
+    if (soft.length) bits.push(`meets ${k ? 'weak defenses' : 'weak attacks'} in ${list(soft)}`.replace(/s in ([A-Z]{3})$/, ' in $1').replace('weak defense in', 'a weak defense in').replace('weak attack in', 'a weak attack in')); else if (hard.length) bits.push(`faces ${hard.length > 1 ? (k ? 'tight defenses' : 'strong attacks') : k ? 'a tight defense' : 'a strong attack'} in ${list(hard)}`);
+    return bits.join(', ') + '.' + (r.news ? ` ${r.news}.` : '');
+  }
+  const outWhy = (r) => r.news || (() => { const f = form(r.player); return `${d3.sum(r.pts.slice(-5))} points in his last five weeks${f.way === 'down' ? ', in a dip' : ''}`; })();
+  const plus = (v) => (Math.abs(v) < .05 ? '0' : (v > 0 ? '+' : '\u2212') + num(Math.abs(v), 1));
+  dash.draw('idea-line', (el) => {
+    if (!LIST[0].next.length) { el.textContent = 'No matches left to plan for'; return; }
+    const n = +V.moves, weeks = Math.min(+V.span, LIST[0].next.length), free = freeMoves(V.peer), when = weeks === 1 ? 'in the next gameweek' : `over the next ${weeks === 3 ? 'three' : 'five'}`;
+    const net = (k) => { const top = ideas(V.peer, k, weeks).list[0]; return top ? top.gain - Math.max(0, k - free) * 4 : 0; }, v = net(n), best = d3.greatest([1, 2, 3], net);
+    el.textContent = (v > .05 ? `The best ${n === 1 ? 'single transfer' : `${n} transfers`} could add ${num(v, 1)} points ${when}` : n > free ? `${n} transfers would cost more than they bring ${when}` : 'No transfer improves this team right now')
+      + (net(best) <= .05 ? '' : best === n ? (n > 1 ? `, more than making ${n === 2 ? 'one or three' : 'fewer'}` : '') : `. Making ${['', 'one', 'two', 'three'][best]} would add ${num(net(best), 1)}`);
+  });
+  dash.draw('idea-note', (el) => { const n = +V.moves, free = freeMoves(V.peer), cost = Math.max(0, n - free) * 4, bank = rows('weeks').find((w) => w.manager === V.peer && +w.gw === LAST).bank;
+    el.replaceChildren(`${V.peer} should have ${one(free, 'free transfer')} and ${pounds(+bank)} in the bank. `, n === 1 ? 'One transfer is like for like: within \u00A31.0m of the player sold, and affordable.' : 'Only the total has to fit, so a cheaper swap can pay for a dearer one.', cost ? h('b', 'lg-cost', ` ${n} transfers would cost ${cost} points, already taken off below.`) : ''); });
+  dash.draw('idea-cards', (el) => {
+    el.replaceChildren(); if (!LIST[0].next.length) return;
+    const n = +V.moves, weeks = Math.min(+V.span, LIST[0].next.length), { list, sell } = ideas(V.peer, n, weeks), cost = Math.max(0, n - freeMoves(V.peer)) * 4, SPAN = { 1: 'Next match', 3: 'Next three', 5: 'Next five' };
+    list.forEach((c, i) => {
+      const box = h('div', 'lg-idea', h('div', 'lg-idea-h', h('span', 'lg-place', String(i + 1)), h('div', 'lg-idea-g', ...c.gains.map(([k, v]) => h('span', k === weeks ? 'on' : '', SPAN[k], h('b', v - cost > .05 ? 'up' : v - cost < -.05 ? 'down' : '', plus(v - cost)))))));
+      for (const t of [...c.set].sort((a, b) => 'GDMF'.indexOf(a.out.pos[0]) - 'GDMF'.indexOf(b.out.pos[0]))) {
+        const side = (r, cls, price, why) => h('div', 'lg-idea-p ' + cls, plink(r.player, face(r.player, 50)), h('div', '', h('div', 'lg-name', badge(r.club, 18), h('span', '', r.player)), h('div', 'lg-meta', `${cls === 'out' ? 'Sell for' : 'Buy for'} ${pounds(price)}`), h('div', 'lg-meta' + (cls === 'out' && r.news ? ' lg-news' : ''), why)), h('b', 'lg-num1', num(d3.sum(r.next.slice(0, weeks), (q) => q.xp), 1)));
+        box.append(h('div', 'lg-idea-s', side(t.out, 'out', sell.get(t.out.player) / 10, outWhy(t.out)), side(t.in, 'in', t.in.price, reason(t.in, weeks)), h('div', 'lg-idea-f', ...t.in.next.slice(0, Math.max(3, weeks)).map(fixtureCell))));
+      }
+      const see = h('button', 'lg-more', 'Compare them'); see.type = 'button'; see.addEventListener('click', () => { V.comp = c.set.flatMap((t) => [t.out.player, t.in.player]).slice(0, 4); drawComp(); dash.draw('player-panel'); go('compare'); });
+      box.append(h('div', 'lg-idea-e', h('span', '', h('b', '', pounds(c.spare)), ' left over'), see)); el.append(box);
+    });
   });
 
   const fact = (t, v, d, f) => h('span', 'lg-fact', t, h('b', '', v), h('span', d > 0 ? 'up' : d < 0 ? 'down' : '', d ? f(d) : 'no change'));
