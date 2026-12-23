@@ -40,6 +40,10 @@ jobs:
       - name: Build the dashboard's tables
         run: python3 build.py
 
+      # Label the code with its version, so nobody's browser mixes a new page with old code.
+      - name: Stamp the version
+        run: sed -i -E "s/(app\.js|style\.css)\"/\1?v=${GITHUB_SHA::8}\"/g" site/index.html
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
