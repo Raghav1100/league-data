@@ -138,7 +138,13 @@
     <div class="lg-panel" data-draw="player-panel"></div>
     <h3 class="lg-h3" id="compare">Compare players</h3>
     <p class="lg-note">Up to four at a time. The oldest makes way when you add a fifth.</p>
-    <div class="lg-tools"><input class="dash-select lg-find" data-add list="all-players" placeholder="Add a player" aria-label="Add a player to compare" autocomplete="off"><datalist id="all-players"></datalist></div>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="Position"><button type="button" data-view="cpos=ALL">All</button><button type="button" data-view="cpos=GK">GK</button><button type="button" data-view="cpos=DEF">DEF</button><button type="button" data-view="cpos=MID">MID</button><button type="button" data-view="cpos=FWD">FWD</button></span>
+      <select class="dash-select" data-draw="comp-club" aria-label="Club"></select>
+      <select class="dash-select" data-draw="comp-who" aria-label="Owned by"></select>
+      <input class="dash-select lg-find" data-add type="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off">
+      <select class="dash-select lg-pick" data-draw="comp-pick" aria-label="Add a player to compare"></select>
+    </div>
     <div class="lg-cmps" data-draw="comp-names"></div>
     <div class="lg-tools"><span class="lg-seg" role="group" aria-label="What the chart shows"><button type="button" data-view="look=form">Form</button><button type="button" data-view="look=chances">Chances</button><button type="button" data-view="look=total">Total points</button><button type="button" data-view="look=cost">Price</button><button type="button" data-view="look=owned">Ownership</button></span></div>
     <div class="lg-panel" data-draw="comp-chart"></div>

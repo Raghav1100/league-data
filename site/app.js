@@ -539,7 +539,7 @@ window.dash = (() => {
   const P = window.LGP;
   const LAST = INFO.last, LIVE = !INFO.final.includes(LAST), TBC = (g) => !INFO.final.includes(g);
   // What only changes one drawing lives here; what changes a calc goes through dash.setParams.
-  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'form', comp: [], ahead: '1', picked: null, hover: null, timer: null };
+  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'form', comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
   const paint = (n, m) => { n.style.setProperty('--mgr', colorOf(m)); n.style.setProperty('--ink', inkOn(colorOf(m))); };
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const GOOD = 'var(--lg-up)', BAD = 'var(--lg-down)';
@@ -569,7 +569,7 @@ window.dash = (() => {
   }));
   each('#dash-root [data-select]', (s) => s.addEventListener('change', () => dash.setParams({ [s.dataset.select]: s.value })));
   each('#dash-root [data-view]', (b) => b.addEventListener('click', () => {
-    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', look: 'comp-chart' }[k]);
+    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', look: 'comp-chart', cpos: 'comp-pick' }[k]);
   }));
   const drawTeam = () => { sync(); ['team-week', 'week-line', 'team-pitch', 'week-why', 'week-stars'].forEach((n) => dash.draw(n)); };
   const stop = () => { clearInterval(V.timer); V.timer = null; };
@@ -1044,9 +1044,9 @@ window.dash = (() => {
   const LIST = LEAGUE.players.map((r) => ({ ...r, key: plain(r.player), total: d3.sum(r.pts) }));
   const TOTAL = new Map(LIST.map((r) => [r.player, r.total]));
   each('#dash-root [data-find]', (n) => n.addEventListener('input', () => { V.pname = plain(n.value.trim()); refilter(); }));
-  function pool() {
-    const his = V.pwho === 'ALL' ? null : new Set(rows('picks').filter((r) => V.pwho === 'ANY' || V.pwho === 'NONE' || r.manager === V.pwho).map((r) => r.player));
-    return LIST.filter((r) => (V.ppos === 'ALL' || r.pos === V.ppos) && (V.pclub === 'ALL' || r.club === V.pclub) && (!his || his.has(r.player) === (V.pwho !== 'NONE')) && r.key.includes(V.pname)).sort((a, b) => b.total - a.total || a.player.localeCompare(b.player)).map((r) => r.player);
+  function pool(pos = V.ppos, club = V.pclub, who = V.pwho, name = V.pname) {
+    const his = who === 'ALL' ? null : new Set(rows('picks').filter((r) => who === 'ANY' || who === 'NONE' || r.manager === who).map((r) => r.player));
+    return LIST.filter((r) => (pos === 'ALL' || r.pos === pos) && (club === 'ALL' || r.club === club) && (!his || his.has(r.player) === (who !== 'NONE')) && r.key.includes(name)).sort((a, b) => b.total - a.total || a.player.localeCompare(b.player)).map((r) => r.player);
   }
   // Keep the player on show if he still fits; otherwise move to the best scorer who does.
   function refilter() {
@@ -1055,8 +1055,10 @@ window.dash = (() => {
     dash.draw('player-pick'); dash.draw('player-panel');
   }
   const choices = (sel, list, value, change) => { if (sel.options.length !== list.length) sel.replaceChildren(...list.map(([v, t]) => new Option(t, v))); sel.value = value; sel.onchange = () => change(sel.value); };
-  dash.draw('player-club', (sel) => choices(sel, [['ALL', 'All clubs'], ...[...new Set(rows('points').map((r) => r.club))].sort().map((c) => [c, c])], V.pclub, (v) => { V.pclub = v; refilter(); }));
-  dash.draw('player-who', (sel) => choices(sel, [['ALL', 'Any player'], ['ANY', 'Owned by one of us'], ['NONE', 'Never owned by us'], ...ORDER.map((m) => [m, `Owned by ${m}`])], V.pwho, (v) => { V.pwho = v; refilter(); }));
+  const clubList = () => [['ALL', 'All clubs'], ...[...new Set(LIST.map((r) => r.club))].sort().map((c) => [c, c])];
+  const whoList = () => [['ALL', 'Any player'], ['ANY', 'Owned by one of us'], ['NONE', 'Never owned by us'], ...ORDER.map((m) => [m, `Owned by ${m}`])];
+  dash.draw('player-club', (sel) => choices(sel, clubList(), V.pclub, (v) => { V.pclub = v; refilter(); }));
+  dash.draw('player-who', (sel) => choices(sel, whoList(), V.pwho, (v) => { V.pwho = v; refilter(); }));
   dash.draw('player-pick', (sel) => {
     const names = pool();
     sel.replaceChildren(...(names.length ? names.map((n) => new Option(`${n}, ${TOTAL.get(n)}`, n)) : [new Option('Nobody fits these filters', '')]));
@@ -1089,18 +1091,21 @@ window.dash = (() => {
     const r = ABOUT.get(name); if (!r.next.length) return null;
     return h('div', 'lg-next', h('p', 'lg-why-h', `Next opponents and expected points: ${num(d3.sum(r.next, (n) => n.xp), 1)} in all`), h('div', 'lg-next-row', ...r.next.map((n) => h('div', '', h('span', 'lg-meta', `GW${n.gw}`), fixtureCell(n)))));
   }
-  const drawComp = () => { sync(); ['comp-names', 'comp-chart', 'comp-table'].forEach((n) => dash.draw(n)); };
+  const drawComp = () => { sync(); ['comp-names', 'comp-pick', 'comp-chart', 'comp-table'].forEach((n) => dash.draw(n)); };
   function addComp(name) { if (!ABOUT.has(name) || V.comp.includes(name)) return; V.comp = [...V.comp, name].slice(-4); drawComp(); dash.draw('player-panel'); }
   const lineColor = (i) => `var(--cmp-${i + 1})`;
-  document.getElementById('all-players').append(...LIST.map((r) => new Option(`${r.club}, ${r.pos}`, r.player)));
-  // Choosing from the list adds him at once. Typing waits for Enter, then takes the exact name, or the best scorer that fits.
+  // The same filters as above. Choosing a name adds him; Enter in the search box adds the first name listed.
+  const compPool = () => { const t = V.cname, names = pool(V.cpos, V.cclub, V.cwho, t).filter((n) => !V.comp.includes(n)), near = (n) => { const k = ABOUT.get(n).key; return k === t ? 0 : k.startsWith(t) ? 1 : 2; }; return t ? names.sort((a, b) => near(a) - near(b)) : names; };
+  dash.draw('comp-club', (sel) => choices(sel, clubList(), V.cclub, (v) => { V.cclub = v; dash.draw('comp-pick'); }));
+  dash.draw('comp-who', (sel) => choices(sel, whoList(), V.cwho, (v) => { V.cwho = v; dash.draw('comp-pick'); }));
+  dash.draw('comp-pick', (sel) => {
+    const names = compPool();
+    sel.replaceChildren(new Option(names.length ? `Add a player (${names.length})` : 'Nobody fits these filters', ''), ...names.map((n) => new Option(`${n}, ${TOTAL.get(n)}`, n)));
+    sel.disabled = !names.length; sel.value = ''; sel.onchange = () => { if (sel.value) addComp(sel.value); };
+  });
   each('#dash-root [data-add]', (n) => {
-    const take = (name) => { addComp(name); n.value = ''; };
-    n.addEventListener('input', (ev) => { if ((!ev.inputType || ev.inputType === 'insertReplacementText') && ABOUT.has(n.value)) take(n.value); });
-    n.addEventListener('keydown', (ev) => {
-      const t = plain(n.value.trim()); if (ev.key !== 'Enter' || !t) return;
-      const hit = d3.greatest(LIST.filter((r) => r.key.includes(t)), (a, b) => (a.key === t) - (b.key === t) || a.key.startsWith(t) - b.key.startsWith(t) || a.total - b.total); if (hit) take(hit.player);
-    });
+    n.addEventListener('input', () => { V.cname = plain(n.value.trim()); dash.draw('comp-pick'); });
+    n.addEventListener('keydown', (ev) => { if (ev.key !== 'Enter' || !V.cname) return; const [first] = compPool(); if (first) { n.value = V.cname = ''; addComp(first); } });
   });
   dash.draw('comp-names', (el) => {
     el.replaceChildren(...V.comp.map((name, i) => {
