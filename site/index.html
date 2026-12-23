@@ -151,6 +151,16 @@
     <div class="lg-panel" data-draw="comp-chart"></div>
     <div class="lg-tools"><span class="lg-seg" role="group" aria-label="Totals or per match"><button type="button" data-view="per=total">Totals</button><button type="button" data-view="per=match">Per match</button></span></div>
     <div class="lg-panel lg-scroll" data-draw="comp-table"></div>
+    <h3 class="lg-h3" id="peers">Like for like</h3>
+    <p class="lg-note">Each player in the squad against others in his position at a similar price. Pick one to see who else that money buys.</p>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="Whose squad"><button type="button" data-view="peer=Arsh">Arsh</button><button type="button" data-view="peer=Raghav">Raghav</button><button type="button" data-view="peer=Mohit">Mohit</button></span>
+      <span class="lg-tool-n">Price within</span><span class="lg-seg" role="group" aria-label="Price range"><button type="button" data-view="room=0.3">&pound;0.3m</button><button type="button" data-view="room=0.5">&pound;0.5m</button><button type="button" data-view="room=1">&pound;1.0m</button></span>
+      <span class="lg-tool-n">Rank by</span><span class="lg-seg" role="group" aria-label="Rank by"><button type="button" data-view="rank=last">Last five weeks</button><button type="button" data-view="rank=season">All weeks</button><button type="button" data-view="rank=next">Next five expected</button></span>
+    </div>
+    <p class="lg-verdict" data-draw="peer-line"></p>
+    <div class="lg-panel" data-draw="peer-squad"></div>
+    <div class="lg-panel" id="peer-detail" data-draw="peer-table"></div>
   </section>
 
   <section class="lg-section" id="board">
