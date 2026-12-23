@@ -3,7 +3,6 @@
 If a finished week's scores don't add up, it stops, and the last good page stays online.
 """
 import json
-from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -48,20 +47,25 @@ def build():
             return round(100 * row["selected"] / team_count[g], 1)
         return float(who[i]["selected_by_percent"]) if g == last else 0.0
 
-    # Players to include: any that one of us had, and any that were popular at some point.
-    ours = {p["element"] for s in squad.values() for p in s}
-    popular = {i for i in history if max(owned_by(i, g) for g in weeks_so_far) >= 8}
-    shown = ours | popular | {t[k] for m in managers.values() for t in m["transfers"] for k in ("element_in", "element_out")}
-    count = defaultdict(int)
-    for i in shown:
-        count[who[i]["web_name"]] += 1
-    name = {i: who[i]["web_name"] + (f" ({who[i]['club']})" if count[who[i]["web_name"]] > 1 else "") for i in shown}
+    # Players to include: everyone with at least one start this season, and anyone we have owned.
+    ours = {p["element"] for s in squad.values() for p in s} | {t[k] for m in managers.values() for t in m["transfers"] for k in ("element_in", "element_out")}
+    shown = ours | {p["id"] for p in players if p["starts"] and p["id"] in history}
+    # Two players can share a name. The one we owned, or the more popular one, keeps it; the other gets his club added.
+    name = {}
+    for i in sorted(shown, key=lambda i: (i not in ours, -float(who[i]["selected_by_percent"]), i)):
+        plain, club = who[i]["web_name"], who[i]["club"]
+        options = [plain, f"{plain} ({club})", f"{plain} ({club} {who[i]['pos']})", f"{plain} ({club} {i})"]
+        name[i] = next(n for n in options if n not in name.values())
     about = lambda i: {"player": name[i], "club": who[i]["club"], "pos": who[i]["pos"], "price": who[i]["now_cost"] / 10}
     scored = lambda i, g: points[g].get(str(i), {}).get("total_points", 0)
     played = lambda i, g: int(points[g].get(str(i), {}).get("minutes", 0) > 0)
 
-    t_points = [{**about(i), "gw": g, "pts": scored(i, g), "played": played(i, g), "cost": price(i, g) / 10, "owned": owned_by(i, g)}
-                for i in sorted(shown) for g in weeks_so_far]
+    chance = lambda i, g: sum(float(points[g].get(str(i), {}).get(k, 0)) for k in ("expected_goals", "expected_assists"))
+
+    # One line per player, with a value for each week, to keep the file small. The page unpacks it.
+    t_players = [{**about(i), "pts": [scored(i, g) for g in weeks_so_far], "played": [played(i, g) for g in weeks_so_far],
+                  "cost": [price(i, g) / 10 for g in weeks_so_far], "owned": [owned_by(i, g) for g in weeks_so_far],
+                  "xgi": [round(chance(i, g), 2) for g in weeks_so_far], "news": who[i]["news"] or ""} for i in sorted(shown)]
 
     t_picks, t_weeks = [], []
     for m in teams:
@@ -90,13 +94,18 @@ def build():
     chip = {(w["manager"], w["gw"]): w["chip"] for w in t_weeks}
     carried = {m: [p["element"] for p in squad[m, last - 1 if chip[m, last] == "freehit" and last > 1 else last]] for m in teams}
     upcoming = [e["id"] for e in meta["events"] if e["id"] > last][:5]
-    t_forecast = forecast.outlook(carried, upcoming, players, points, read("fixtures.json"), read("clubs.json"), name)
+    t_forecast, ahead = forecast.outlook(carried, upcoming, players, points, read("fixtures.json"), read("clubs.json"), name)
+    by_name = {n: i for i, n in name.items()}
+    for row in t_players:
+        row["next"] = ahead.get(by_name[row["player"]], [])
 
+    # Test the forecast on players people actually pick.
+    regulars = ours | {i for i in shown if max(owned_by(i, g) for g in weeks_so_far) >= 8}
     league = {
         "info": {"last": last, "final": sorted(final), "built": datetime.now(timezone.utc).isoformat(timespec="minutes"),
                  "events": [{"id": e["id"], "deadline": e["deadline_time"]} for e in meta["events"]],
-                 "codes": {name[i]: who[i]["code"] for i in shown}, "clubs": {p["club"]: p["team_code"] for p in players}, "test": forecast.backtest(players, points, read("fixtures.json"), read("clubs.json"), shown, sorted(final))},
-        "picks": t_picks, "points": t_points, "weeks": t_weeks, "transfers": t_transfers,
+                 "codes": {name[i]: who[i]["code"] for i in shown}, "clubs": {p["club"]: p["team_code"] for p in players}, "test": forecast.backtest(players, points, read("fixtures.json"), read("clubs.json"), regulars, sorted(final))},
+        "picks": t_picks, "players": t_players, "weeks": t_weeks, "transfers": t_transfers,
         "holdings": t_holdings, "priceMoves": t_moves, "forecast": t_forecast,
     }
     return league

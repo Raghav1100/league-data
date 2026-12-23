@@ -127,14 +127,22 @@
 
   <section class="lg-section" id="player">
     <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3L4 5.5 2.5 10l3 1V21h13V11l3-1L20 5.5 15 3a3 3 0 0 1-6 0z"/></svg></span><h2 class="lg-h">Follow a player</h2></div>
-    <p class="lg-note">His score, price and ownership every week, and what each of you did with him.</p>
+    <p class="lg-note">Everyone with at least one start this season, highest scorer first.</p>
     <div class="lg-tools">
       <span class="lg-seg" role="group" aria-label="Position"><button type="button" data-view="ppos=ALL">All</button><button type="button" data-view="ppos=GK">GK</button><button type="button" data-view="ppos=DEF">DEF</button><button type="button" data-view="ppos=MID">MID</button><button type="button" data-view="ppos=FWD">FWD</button></span>
       <select class="dash-select" data-draw="player-club" aria-label="Club"></select>
       <select class="dash-select" data-draw="player-who" aria-label="Owned by"></select>
+      <input class="dash-select lg-find" data-find type="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off">
       <select class="dash-select lg-pick" data-draw="player-pick" aria-label="Player"></select>
     </div>
     <div class="lg-panel" data-draw="player-panel"></div>
+    <h3 class="lg-h3" id="compare">Compare players</h3>
+    <p class="lg-note">Up to four at a time. The oldest makes way when you add a fifth.</p>
+    <div class="lg-tools"><input class="dash-select lg-find" data-add list="all-players" placeholder="Add a player" aria-label="Add a player to compare" autocomplete="off"><datalist id="all-players"></datalist></div>
+    <div class="lg-cmps" data-draw="comp-names"></div>
+    <div class="lg-tools"><span class="lg-seg" role="group" aria-label="What the chart shows"><button type="button" data-view="look=form">Form</button><button type="button" data-view="look=chances">Chances</button><button type="button" data-view="look=total">Total points</button><button type="button" data-view="look=cost">Price</button><button type="button" data-view="look=owned">Ownership</button></span></div>
+    <div class="lg-panel" data-draw="comp-chart"></div>
+    <div class="lg-panel lg-scroll" data-draw="comp-table"></div>
   </section>
 
   <section class="lg-section" id="board">
@@ -282,7 +290,8 @@
     <summary>How these numbers are worked out</summary>
     <p>Squads, points, transfers and ranks come from the official Fantasy Premier League game. A small program collects them several times a day and rebuilds this page. It checks every finished score against the official one first. <span id="built"></span></p>
     <p>A gameweek still being played shows the points so far. Automatic substitutions are added once the game makes them, and nobody wins the week until it is final.</p>
-    <p>Ownership is taken at each gameweek&rsquo;s deadline. Points from differentials include the captain&rsquo;s extra score. &ldquo;Popular, but not yours&rdquo; covers players at least 8% owned in some week this season.</p>
+    <p>Form compares a player&rsquo;s last five matches with the ones before, in the weeks chosen. One point a match better is a rise and one point worse is a dip. Chances are expected goals plus expected assists, which show how good his openings were whether or not they went in.</p>
+    <p>Ownership is taken at each gameweek&rsquo;s deadline. Points from differentials include the captain&rsquo;s extra score. Player lists cover everyone with at least one start this season, plus anyone one of you has owned.</p>
     <p>A starter is anyone who counted that week, after automatic substitutions. Captain points are included in totals, and left out of &ldquo;per start&rdquo; so players compare fairly. Value uses each player&rsquo;s price today, not what anyone paid.</p>
     <p>The worst lists only include players with enough starts in the weeks chosen: five over the whole season, fewer over a shorter stretch.</p>
     <p>Transfer points compare the player bought with the player sold in the same weeks. &ldquo;While he owned him&rdquo; stops counting once the player bought leaves the squad, when the next move takes over. Free Hit moves lasted a week, so they are judged on that week alone. A player bought and moved on again in the same week is skipped, and only the final swap counts.</p>

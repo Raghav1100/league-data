@@ -1,6 +1,8 @@
 function start(LEAGUE) {
 // The dashboard. First a small engine: tables, calculations made from them, and drawings that follow the controls.
 const INFO = LEAGUE.info;
+// One row per player and week, unpacked from the one line per player in the file.
+LEAGUE.points = LEAGUE.players.flatMap(({ pts, played, cost, owned, ...who }) => pts.map((p, i) => ({ ...who, gw: i + 1, pts: p, played: played[i], cost: cost[i], owned: owned[i] })));
 window.dash = (() => {
   const made = {}, drawn = {}, watchers = [], kept = new WeakMap();
   let params = {}, cache = {};
@@ -537,12 +539,13 @@ window.dash = (() => {
   const P = window.LGP;
   const LAST = INFO.last, LIVE = !INFO.final.includes(LAST), TBC = (g) => !INFO.final.includes(g);
   // What only changes one drawing lives here; what changes a calc goes through dash.setParams.
-  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', ahead: '1', picked: null, hover: null, timer: null };
+  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'form', comp: [], ahead: '1', picked: null, hover: null, timer: null };
   const paint = (n, m) => { n.style.setProperty('--mgr', colorOf(m)); n.style.setProperty('--ink', inkOn(colorOf(m))); };
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const GOOD = 'var(--lg-up)', BAD = 'var(--lg-down)';
   const money = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + '£' + Math.abs(v).toFixed(1) + 'm', pounds = (v) => '£' + num(v, 1) + 'm';
   const points = (v) => signed(v) || '0';
+  const share = (v) => num(v, v && v < 10 ? 1 : 0) + '%', one = (n, w) => `${n} ${n === 1 ? w : w + 's'}`;
   const each = (q, f) => document.querySelectorAll(q).forEach(f);
   const press = (el, on) => el.setAttribute('aria-pressed', String(on));
 
@@ -566,7 +569,7 @@ window.dash = (() => {
   }));
   each('#dash-root [data-select]', (s) => s.addEventListener('change', () => dash.setParams({ [s.dataset.select]: s.value })));
   each('#dash-root [data-view]', (b) => b.addEventListener('click', () => {
-    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead' }[k]);
+    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', look: 'comp-chart' }[k]);
   }));
   const drawTeam = () => { sync(); ['team-week', 'week-line', 'team-pitch', 'week-why', 'week-stars'].forEach((n) => dash.draw(n)); };
   const stop = () => { clearInterval(V.timer); V.timer = null; };
@@ -580,7 +583,7 @@ window.dash = (() => {
   dash.onData(sync);
 
   const go = (id) => each('#' + id, (n) => n.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: no-preference)').matches ? 'smooth' : 'auto', block: 'start' }));
-  function openPlayer(name) { V.player = name; if (!pool().includes(name)) { V.ppos = V.pclub = V.pwho = 'ALL'; sync(); dash.draw('player-club'); dash.draw('player-who'); } dash.draw('player-pick'); dash.draw('player-panel'); go('player'); }
+  function openPlayer(name) { V.player = name; if (!pool().includes(name)) { V.ppos = V.pclub = V.pwho = 'ALL'; V.pname = ''; each('#dash-root [data-find]', (n) => { n.value = ''; }); sync(); dash.draw('player-club'); dash.draw('player-who'); } dash.draw('player-pick'); dash.draw('player-panel'); go('player'); }
   function openWeek(gw) { stop(); V.week = gw; V.who = 'all'; drawTeam(); go('team'); }
   // Any player's picture or name opens his season.
   function link(node, name) {
@@ -1036,25 +1039,143 @@ window.dash = (() => {
 
   // ---- follow a player -------------------------------------------------------------------------------------
   // The names left after the position, club and owner filters.
+  // Typing "odegaard" finds Ødegaard, and "gross" finds Groß.
+  const plain = (t) => t.toLowerCase().replace(/ø/g, 'o').replace(/ß/g, 'ss').replace(/æ/g, 'ae').replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/ı/g, 'i').normalize('NFD').replace(/[^a-z0-9 ]/g, '');
+  const LIST = LEAGUE.players.map((r) => ({ ...r, key: plain(r.player), total: d3.sum(r.pts) }));
+  const TOTAL = new Map(LIST.map((r) => [r.player, r.total]));
+  each('#dash-root [data-find]', (n) => n.addEventListener('input', () => { V.pname = plain(n.value.trim()); refilter(); }));
   function pool() {
-    const his = V.pwho === 'ALL' ? null : new Set(rows('picks').filter((r) => V.pwho === 'ANY' || r.manager === V.pwho).map((r) => r.player));
-    return [...new Set(rows('points').filter((r) => (V.ppos === 'ALL' || r.pos === V.ppos) && (V.pclub === 'ALL' || r.club === V.pclub) && (!his || his.has(r.player))).map((r) => r.player))].sort((a, b) => a.localeCompare(b));
+    const his = V.pwho === 'ALL' ? null : new Set(rows('picks').filter((r) => V.pwho === 'ANY' || V.pwho === 'NONE' || r.manager === V.pwho).map((r) => r.player));
+    return LIST.filter((r) => (V.ppos === 'ALL' || r.pos === V.ppos) && (V.pclub === 'ALL' || r.club === V.pclub) && (!his || his.has(r.player) === (V.pwho !== 'NONE')) && r.key.includes(V.pname)).sort((a, b) => b.total - a.total || a.player.localeCompare(b.player)).map((r) => r.player);
   }
   // Keep the player on show if he still fits; otherwise move to the best scorer who does.
   function refilter() {
     const names = pool();
-    if (names.length && !names.includes(V.player)) { const got = d3.rollup(rows('points'), (v) => d3.sum(v, (r) => +r.pts), (r) => r.player); V.player = d3.greatest(names, (n) => got.get(n)); }
+    if (names.length && !names.includes(V.player)) V.player = names[0];
     dash.draw('player-pick'); dash.draw('player-panel');
   }
   const choices = (sel, list, value, change) => { if (sel.options.length !== list.length) sel.replaceChildren(...list.map(([v, t]) => new Option(t, v))); sel.value = value; sel.onchange = () => change(sel.value); };
   dash.draw('player-club', (sel) => choices(sel, [['ALL', 'All clubs'], ...[...new Set(rows('points').map((r) => r.club))].sort().map((c) => [c, c])], V.pclub, (v) => { V.pclub = v; refilter(); }));
-  dash.draw('player-who', (sel) => choices(sel, [['ALL', 'Any player'], ['ANY', 'Owned by one of us'], ...ORDER.map((m) => [m, `Owned by ${m}`])], V.pwho, (v) => { V.pwho = v; refilter(); }));
+  dash.draw('player-who', (sel) => choices(sel, [['ALL', 'Any player'], ['ANY', 'Owned by one of us'], ['NONE', 'Never owned by us'], ...ORDER.map((m) => [m, `Owned by ${m}`])], V.pwho, (v) => { V.pwho = v; refilter(); }));
   dash.draw('player-pick', (sel) => {
     const names = pool();
-    sel.replaceChildren(...(names.length ? names.map((n) => new Option(n)) : [new Option('Nobody fits these filters', '')]));
+    sel.replaceChildren(...(names.length ? names.map((n) => new Option(`${n}, ${TOTAL.get(n)}`, n)) : [new Option('Nobody fits these filters', '')]));
     sel.disabled = !names.length; if (names.length) sel.value = V.player;
     sel.onchange = () => { V.player = sel.value; dash.draw('player-panel'); };
   });
+  // ---- comparing players -------------------------------------------------------------------------------------
+  const ABOUT = new Map(LIST.map((r) => [r.player, r]));
+  V.comp = [LIST.find((r) => r.player === 'Haaland') || d3.greatest(LIST, (r) => r.total)].map((r) => [r.player, d3.greatest(LIST.filter((q) => q.pos === r.pos && q !== r), (q) => q.total).player]).flat();
+  const mean = (a) => (a.length ? d3.mean(a) : null);
+  // Points and chances (expected goals plus assists) in his last five matches against the ones before, in the weeks chosen.
+  function form(name) {
+    const r = ABOUT.get(name), p = P(), on = d3.range(p.from - 1, p.to).filter((i) => r.played[i]), late = on.slice(-5), early = on.slice(0, -5);
+    const f = { matches: on.length, now: mean(late.map((i) => r.pts[i])), was: mean(early.map((i) => r.pts[i])), xNow: mean(late.map((i) => r.xgi[i])), xWas: mean(early.map((i) => r.xgi[i])), recent: d3.range(Math.max(p.from, p.to - 4) - 1, p.to).filter((i) => r.played[i]).length, of: Math.min(5, p.to - p.from + 1) };
+    f.known = late.length >= 4 && early.length >= 3; f.gap = f.known ? f.now - f.was : 0;
+    if (!f.recent) f.known = false;
+    f.way = !f.known ? 'none' : f.gap >= 1 ? 'up' : f.gap <= -1 ? 'down' : 'flat';
+    f.word = { none: f.recent ? 'Too few matches to tell' : 'Not playing lately', up: 'On the rise', down: 'In a dip', flat: 'Steady' }[f.way];
+    // Are the chances telling the same story as the points?
+    const x = f.known && r.pos !== 'GK' ? f.xNow - f.xWas : 0;
+    f.hint = f.way === 'down' && x > -.05 && f.xNow >= .25 ? 'His chances have held up, so points may follow.' : f.way === 'up' && x < .05 && f.xNow < .25 && r.pos !== 'GK' && r.pos !== 'DEF' ? 'His chances have not grown, so it may not last.' : '';
+    return f;
+  }
+  const formTag = (f) => h('span', 'lg-form ' + f.way, { up: '\u25B2 ', down: '\u25BC ', flat: '', none: '' }[f.way] + f.word);
+  function fixtureCell(n) {
+    const c = h('span', 'lg-fix', h('span', 'lg-fix-v', n.vs.length ? n.vs.map(([o, home]) => `${o} (${home ? 'H' : 'A'})`).join(', ') : 'No match'), h('b', '', num(n.xp, 1)));
+    c.style.setProperty('--heat', Math.round(Math.max(0, Math.min(1, (n.xp - 1.5) / 5)) * 62) + '%'); return c;
+  }
+  function ahead(name) {
+    const r = ABOUT.get(name); if (!r.next.length) return null;
+    return h('div', 'lg-next', h('p', 'lg-why-h', `Next opponents and expected points: ${num(d3.sum(r.next, (n) => n.xp), 1)} in all`), h('div', 'lg-next-row', ...r.next.map((n) => h('div', '', h('span', 'lg-meta', `GW${n.gw}`), fixtureCell(n)))));
+  }
+  const drawComp = () => { sync(); ['comp-names', 'comp-chart', 'comp-table'].forEach((n) => dash.draw(n)); };
+  function addComp(name) { if (!ABOUT.has(name) || V.comp.includes(name)) return; V.comp = [...V.comp, name].slice(-4); drawComp(); dash.draw('player-panel'); }
+  const lineColor = (i) => `var(--cmp-${i + 1})`;
+  document.getElementById('all-players').append(...LIST.map((r) => new Option(`${r.club}, ${r.pos}`, r.player)));
+  // Choosing from the list adds him at once. Typing waits for Enter, then takes the exact name, or the best scorer that fits.
+  each('#dash-root [data-add]', (n) => {
+    const take = (name) => { addComp(name); n.value = ''; };
+    n.addEventListener('input', (ev) => { if ((!ev.inputType || ev.inputType === 'insertReplacementText') && ABOUT.has(n.value)) take(n.value); });
+    n.addEventListener('keydown', (ev) => {
+      const t = plain(n.value.trim()); if (ev.key !== 'Enter' || !t) return;
+      const hit = d3.greatest(LIST.filter((r) => r.key.includes(t)), (a, b) => (a.key === t) - (b.key === t) || a.key.startsWith(t) - b.key.startsWith(t) || a.total - b.total); if (hit) take(hit.player);
+    });
+  });
+  dash.draw('comp-names', (el) => {
+    el.replaceChildren(...V.comp.map((name, i) => {
+      const r = ABOUT.get(name), x = h('button', 'lg-x', '\u00D7'); x.type = 'button'; x.setAttribute('aria-label', `Remove ${name}`); x.disabled = V.comp.length < 2;
+      x.addEventListener('click', () => { V.comp = V.comp.filter((n) => n !== name); drawComp(); dash.draw('player-panel'); });
+      const f = form(name), c = h('div', 'lg-cmp', plink(name, face(name, 58)), h('div', '', h('div', 'lg-name', badge(r.club, 18), h('span', '', name)), formTag(f), f.known ? h('div', 'lg-meta', `${num(f.now, 1)} a match in his last five, ${num(f.was, 1)} before. ${f.hint}`) : null, r.news ? h('div', 'lg-meta lg-news', r.news) : null), x);
+      c.style.setProperty('--line', lineColor(i)); return c;
+    }));
+  });
+  const LOOK = {
+    form: { t: 'Average points over the last four weeks he played', f: (v) => num(v, 1), roll: (r, i) => r.pts[i], played: true },
+    chances: { t: 'Average expected goals plus assists over the last four weeks he played', f: (v) => num(v, 2), roll: (r, i) => r.xgi[i], played: true },
+    total: { t: 'Points added up over the weeks chosen', f: (v) => num(v, 0) },
+    cost: { t: 'Price gained or lost since the first week chosen', f: (v) => (v ? money(v) : '\u00A30'), get: (r, i, from) => +(r.cost[i] - r.cost[from]).toFixed(1) },
+    owned: { t: 'Share of all managers who own him', f: (v) => share(v), get: (r, i) => r.owned[i] }
+  };
+  dash.draw('comp-chart', (el) => {
+    const L = LOOK[V.look], p = P(), gws = d3.range(p.from, p.to + 1); el.replaceChildren();
+    el.append(h('p', 'lg-note', L.t + '.'));
+    const lines = V.comp.map((name, k) => { const r = ABOUT.get(name); let run = 0;
+      return { name, k, pts: gws.map((g) => { const i = g - 1; let v;
+        if (V.look === 'total') v = run += r.pts[i]; else if (L.roll) { const w = d3.range(Math.max(p.from - 1, i - 3), i + 1).filter((j) => r.played[j]); v = w.length ? d3.mean(w, (j) => L.roll(r, j)) : null; } else v = r.owned[i] ? L.get(r, i, p.from - 1) : null;
+        return { g, v }; }) }; });
+    const all = lines.flatMap((l) => l.pts.map((q) => q.v)).filter((v) => v !== null); if (!all.length) { el.append(h('p', 'lg-note', 'None of them played in these weeks.')); return; }
+    const box = h('div', 'lg-chart'); el.append(box);
+    const W = Math.max(260, box.clientWidth), H = Math.max(250, Math.min(330, Math.round(W * .34))), svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `${L.t}: ${V.comp.join(', ')}`); box.append(svg.node());
+    const wide = (t, z) => { const n = svg.append('text').attr('font-size', z).attr('font-weight', 600).text(t), w = n.node().getComputedTextLength(); n.remove(); return w; };
+    const lo = Math.min(0, d3.min(all)), y = d3.scaleLinear().domain([lo, Math.max(d3.max(all), lo + ({ chances: .4, cost: .4 }[V.look] || 1))]).nice(4), ticks = y.ticks(4);
+    const ends = lines.map((l) => ({ l, q: [...l.pts].reverse().find((q) => q.v !== null) })).filter((e) => e.q), small = W < 520, tag = (e) => (small ? e.l.name : `${e.l.name} ${L.f(e.q.v)}`);
+    const left = d3.max(ticks, (t) => wide(L.f(t), 12)) + 12, right = Math.min(W * .36, d3.max(ends, (e) => wide(tag(e), 13)) + 20), x = d3.scaleLinear().domain(gws.length > 1 ? d3.extent(gws) : [gws[0] - 1, gws[0] + 1]).range([left + 6, W - right]); y.range([H - 28, 12]);
+    for (const t of ticks) { svg.append('line').attr('x1', left).attr('x2', W - right).attr('y1', y(t)).attr('y2', y(t)).attr('stroke', 'var(--cds-chart-grid)'); label(svg.append('text')).attr('x', left - 8).attr('y', y(t)).attr('dy', '.35em').attr('text-anchor', 'end').text(L.f(t)); }
+    const every = Math.ceil(gws.length / Math.max(3, Math.floor((W - left - right) / 46)));
+    gws.filter((_, i) => (gws.length - 1 - i) % every === 0).forEach((g) => label(svg.append('text')).attr('x', x(g)).attr('y', H - 7).attr('text-anchor', 'middle').text(g));
+    const rule = svg.append('line').attr('y1', 12).attr('y2', H - 28).attr('stroke', 'var(--cds-chart-reference)').attr('opacity', 0);
+    for (const { l, q } of ends) {
+      svg.append('path').attr('fill', 'none').style('stroke', lineColor(l.k)).attr('stroke-width', 3).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('d', d3.line().defined((r) => r.v !== null).x((r) => x(r.g)).y((r) => y(r.v))(l.pts));
+      svg.append('circle').attr('cx', x(q.g)).attr('cy', y(q.v)).attr('r', 5).style('fill', lineColor(l.k)).style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+    }
+    const put = ends.map((e) => ({ e, y: y(e.q.v) })).sort((a, b) => a.y - b.y); put.forEach((e, i) => { if (i) e.y = Math.max(e.y, put[i - 1].y + 17); });
+    const over = put[put.length - 1].y - (H - 24); if (over > 0) put.forEach((e) => { e.y -= over; });
+    for (const { e, y: at } of put) svg.append('text').attr('x', W - right + 11).attr('y', at).attr('dy', '.35em').attr('font-size', 13).attr('font-weight', 600).attr('fill', 'var(--color-fg)').text(tag(e));
+    const tip = tipFor(box);
+    svg.append('rect').attr('x', left).attr('width', W - left).attr('height', H).attr('fill', 'transparent').on('pointermove', (ev) => { const g = d3.least(gws, (n) => Math.abs(x(n) - d3.pointer(ev)[0]));
+      rule.attr('x1', x(g)).attr('x2', x(g)).attr('opacity', 1);
+      tip.show(x(g) + (x(g) > W / 2 ? -110 : 110), 120, h('div', 'lg-tip-h', `Gameweek ${g}`), ...lines.map((l) => { const r = ABOUT.get(l.name), v = l.pts.find((q) => q.g === g).v, dot = h('i', 'lg-dot'); dot.style.background = lineColor(l.k);
+        return tr(h('span', 'lg-tip-m', dot, l.name), `${v === null ? 'not playing' : L.f(v)}${L.roll ? (r.played[g - 1] ? ` (${V.look === 'form' ? r.pts[g - 1] : num(r.xgi[g - 1], 2)} that week)` : ' (did not play)') : ''}`); })); })
+      .on('pointerleave', () => { tip.hide(); rule.attr('opacity', 0); });
+  });
+  dash.draw('comp-table', (el) => {
+    const who = V.comp.map((n) => ABOUT.get(n)), F = V.comp.map(form), p = P(), inWk = (a) => a.slice(p.from - 1, p.to), tot = who.map((r) => d3.sum(inWk(r.pts)));
+    const table = h('table', 'lg-t lg-cmp-t'), body = h('tbody');
+    table.append(h('thead', '', h('tr', '', h('th', '', ''), ...who.map((r, i) => { const dot = h('i', 'lg-dot'); dot.style.background = lineColor(i); return h('th', '', dot, r.player); }))), body);
+    // Bold marks the best on a line.
+    const line = (t, vals, show, best) => { const ok = vals.filter((v) => v !== null), top = best && ok.length > 1 && d3.min(ok) !== d3.max(ok) ? d3.max(ok) : null;
+      body.append(h('tr', '', h('th', '', t), ...vals.map((v, i) => h('td', v !== null && v === top ? 'lg-best' : '', v === null ? '\u2013' : show(v, i))))); };
+    const head = (t) => { const c = h('th', 'lg-cmp-h', t); c.colSpan = who.length + 1; body.append(h('tr', '', c)); };
+    line('Club and position', who, (r) => `${r.club}, ${r.pos}`);
+    line('Price', who.map((r) => +r.price), (v) => pounds(v));
+    line('Owned by', who.map((r) => r.owned[p.to - 1]), (v) => share(v));
+    head('How he is doing');
+    line('Points', tot, String, true);
+    line('Points per match played', who.map((r, i) => (F[i].matches ? tot[i] / F[i].matches : null)), (v) => num(v, 1), true);
+    line('Last five matches', F.map((f) => f.now), (v) => num(v, 1), true);
+    line('Form', F, (f) => formTag(f));
+    line('Points per \u00A31.0m', who.map((r, i) => tot[i] / r.price), (v) => num(v, 1), true);
+    line('Goals and assists expected, last five', F.map((f) => f.xNow), (v) => num(v, 2), true);
+    line(`Played in the last ${F[0].of}`, F.map((f) => f.recent), (v) => `${v} of ${F[0].of}`, true);
+    if (who[0].next.length) {
+      head('What is next, with expected points');
+      who[0].next.forEach((n, k) => { const best = d3.max(who, (r) => r.next[k].xp); body.append(h('tr', '', h('th', '', `Gameweek ${n.gw}`), ...who.map((r) => h('td', who.length > 1 && r.next[k].xp === best ? 'lg-best' : '', fixtureCell(r.next[k]))))); });
+      line(`Next ${who[0].next.length} together`, who.map((r) => d3.sum(r.next, (n) => n.xp)), (v) => num(v, 1), true);
+    }
+    el.replaceChildren(table);
+  });
+
   const fact = (t, v, d, f) => h('span', 'lg-fact', t, h('b', '', v), h('span', d > 0 ? 'up' : d < 0 ? 'down' : '', d ? f(d) : 'no change'));
   dash.draw('player-panel', (el) => {
     const pts = rows('points').filter((r) => r.player === V.player).sort((a, b) => a.gw - b.gw), pk = rows('picks').filter((r) => r.player === V.player);
@@ -1065,6 +1186,9 @@ window.dash = (() => {
     el.append(h('div', 'lg-pl-head', face(V.player, 84), h('div', '', h('div', 'lg-name lg-pl-name', badge(pts[0].club, 24), h('span', '', V.player)),
       h('div', 'lg-meta', `${pts[0].pos}, ${total} points this season`),
       h('div', 'lg-pstats', fact('Price', pounds(+pts[0].price), +(pts[0].price - pts[0].cost).toFixed(1), (v) => money(v) + ' since GW1'), fact('Owned by', num(pts[pts.length - 1].owned, 1) + '%', +(pts[pts.length - 1].owned - pts[0].owned).toFixed(1), (v) => signed(v) + ' since GW1')))));
+    const f = form(V.player), add = h('button', 'lg-add', V.comp.includes(V.player) ? 'In the comparison below' : 'Add to comparison'); add.type = 'button'; add.disabled = V.comp.includes(V.player);
+    add.addEventListener('click', () => addComp(V.player));
+    el.append(h('div', 'lg-pl-form', formTag(f), f.known ? h('span', 'lg-meta', `${num(f.now, 1)} points a match in his last five, ${num(f.was, 1)} before. ${f.hint}`) : null, ABOUT.get(V.player).news ? h('span', 'lg-meta lg-news', ABOUT.get(V.player).news) : null, add));
     const box = h('div', 'lg-chart'); box.style.minHeight = '0'; el.append(box);
     const W = Math.max(260, box.clientWidth), left = 62, right = 34, small = W < 520;
     const x = d3.scaleBand().domain(d3.range(1, LAST + 1)).range([left, W - right]).paddingInner(.14);
@@ -1106,6 +1230,7 @@ window.dash = (() => {
         ...ORDER.map((m) => { const q = pk.find((z) => z.manager === m && +z.gw === +r.gw); return tr(h('span', 'lg-tip-m', miniShirt(m, 14), m), !q ? 'not owned' : +q.mult > 1 ? 'captained' : +q.mult ? 'started' : 'benched'); }), tr('Price', pounds(+r.cost)), tr('Owned by', `${num(r.owned, 1)}% of managers`)))
       .on('pointerleave', () => tip.hide()).on('click', () => openWeek(+r.gw));
     el.append(h('div', 'lg-legend', h('span', '', h('i', 'fill'), 'Started'), h('span', '', h('i', 'line'), 'Benched'), h('span', '', h('i', 'none'), 'Not owned'), h('span', '', 'C is captain. The number at the end is what he earned for that manager all season.')));
+    const nx = ahead(V.player); if (nx) el.append(nx);
   });
 
   // ---- one panel per manager ----------------------------------------------------------------------------------
@@ -1338,7 +1463,6 @@ window.dash = (() => {
   });
 
   // ---- ownership ---------------------------------------------------------------------------------------------------------------
-  const share = (v) => num(v, v && v < 10 ? 1 : 0) + '%', one = (n, w) => `${n} ${n === 1 ? w : w + 's'}`;
   dash.draw('own-line', (el) => {
     const t = rows('ownTotals'); if (!t.length) return;
     const top = d3.greatest(t, (r) => r.pts), odd = d3.least(t, (r) => r.avg);

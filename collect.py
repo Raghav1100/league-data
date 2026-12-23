@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 API = os.environ.get("FPL_API", "https://fantasy.premierleague.com/api").rstrip("/")
-PAUSE = float(os.environ.get("FPL_PAUSE", "0.3"))  # seconds between requests, to be polite
+PAUSE = float(os.environ.get("FPL_PAUSE", "0.2"))  # seconds between requests, to be polite
 HERE = Path(__file__).parent
 DATA = Path(os.environ.get("FPL_DATA", HERE / "data"))
 MANAGERS = json.loads((HERE / "config.json").read_text(encoding="utf-8"))["managers"]
@@ -46,7 +46,7 @@ def load(name, default):
 # ---------- 2. TRANSFORM ----------
 def tidy_players(game):
     clubs = {t["id"]: t["short_name"] for t in game["teams"]}
-    keep = ("id", "code", "team_code", "web_name", "now_cost", "selected_by_percent", "status", "news", "chance_of_playing_next_round")
+    keep = ("id", "code", "team_code", "web_name", "now_cost", "selected_by_percent", "starts", "status", "news", "chance_of_playing_next_round")
     return [{**{k: p.get(k) for k in keep}, "club": clubs[p["team"]], "pos": POSITIONS.get(p["element_type"], "?")}
             for p in game["elements"]]
 
@@ -108,24 +108,28 @@ def main():
     managers = {name: {"history": get(f"entry/{entry}/history"), "transfers": get(f"entry/{entry}/transfers")}
                 for name, entry in MANAGERS.items()}
 
-    # Price and ownership history: for players any of us has owned, plus all popular ones.
-    # Goalkeepers are included because everyone owns exactly two, so their total gives the number of teams.
-    history, played = load("players_history.json", {}), sum(bool(f["finished"]) for f in fixtures)
+    # Price and ownership history, for everyone who has started a match or been in one of our squads.
+    # Goalkeepers are always included: everyone owns exactly two, so their total gives the number of teams.
+    history = load("players_history.json", {})
     owned = {p["element"] for weeks in teams.values() for t in weeks.values() for p in t["picks"]}
     owned |= {t[k] for m in managers.values() for t in m["transfers"] for k in ("element_in", "element_out")}
-    wanted = {p["id"] for p in game["elements"]
-              if p["id"] in owned or p["element_type"] == 1 or float(p["selected_by_percent"]) >= 2 or p["transfers_out"] > 400000}
-    if played != old.get("matches_finished"):
+    pool = {p["id"] for p in game["elements"] if p["id"] in owned or p["starts"] or p["element_type"] == 1}
+    # A player's history only grows when his club plays, so fetch just those clubs, plus anyone new.
+    done = {f["id"] for f in fixtures if f["finished"]}
+    fresh_matches = done - set(old.get("matches_seen", []))
+    busy = {f[side] for f in fixtures if f["id"] in fresh_matches for side in ("team_h", "team_a")}
+    wanted = [p["id"] for p in game["elements"] if p["id"] in pool and (p["team"] in busy or str(p["id"]) not in history)]
+    if wanted:
         print("Price and ownership for", len(wanted), "players")
-        fresh = {str(i): tidy_history(get(f"element-summary/{i}")["history"]) for i in sorted(wanted)}
-        history.update(fresh)
+        for i in wanted:
+            history[str(i)] = tidy_history(get(f"element-summary/{i}")["history"])
 
     wrong = check(teams, points)
     final = {e["id"] for e in started if e["finished"] and e["data_checked"]}
     bad_final = [w for w in wrong if w["gw"] in final]
     keep = ("id", "name", "deadline_time", "average_entry_score", "highest_score", "ranked_count", "finished", "data_checked", "is_current", "is_next")
     meta = {
-        "matches_finished": played,
+        "matches_seen": sorted(done),
         "current_gw": max((e["id"] for e in started), default=0),
         "settled": sorted(final - {w["gw"] for w in wrong}),
         "event_status": status,

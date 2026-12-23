@@ -121,12 +121,12 @@ def settled_week(points, fixtures):
 
 
 def outlook(squads, weeks, players, points, fixtures, clubs, name):
+    """Expected points for each squad, and for every player shown, with his opponents."""
     if not weeks:
-        return []
+        return [], {}
     upto = settled_week(points, fixtures)
     fix = scale(players, points, fixtures, clubs, upto)
-    want = {i for s in squads.values() for i in s}
-    xp = {k: v * fix for k, v in predict(want, weeks, players, points, fixtures, clubs, upto, True).items()}
+    xp = {k: v * fix for k, v in predict(set(name), weeks, players, points, fixtures, clubs, upto, True).items()}
     who, rows = {p["id"]: p for p in players}, []
     for m, squad in squads.items():
         for g in weeks:
@@ -138,7 +138,12 @@ def outlook(squads, weeks, players, points, fixtures, clubs, name):
                 e = round(xp[i, g], 2)
                 rows.append({"manager": m, "gw": g, "player": name[i], "club": who[i]["club"], "pos": who[i]["pos"], "line": "eleven" if i in eleven else "bench",
                              "captain": int(i == captain), "expected": e, "counted": round(e * (2 if i == captain else 1), 2)})
-    return rows
+    ahead = {}
+    for i in name:
+        ahead[i] = [{"gw": g, "xp": round(xp[i, g], 1), "vs": [
+            [clubs[str(f["team_a"])], 1] if clubs[str(f["team_h"])] == who[i]["club"] else [clubs[str(f["team_h"])], 0]
+            for f in fixtures if f["event"] == g and who[i]["club"] in (clubs[str(f["team_h"])], clubs[str(f["team_a"])])]} for g in weeks]
+    return rows, ahead
 
 
 def backtest(players, points, fixtures, clubs, shown, final):
