@@ -1,1 +1,21 @@
-# league-data
+# Pending Moderation
+
+The dashboard for our Fantasy Premier League mini-league. It updates itself several times a day.
+
+**The page:** https://raghav1100.github.io/league-data/
+
+| File | What it does |
+|---|---|
+| `config.json` | The managers to follow, with their FPL team IDs |
+| `collect.py` | Gets the data from the public FPL API and checks every score |
+| `build.py` | Turns it into the tables the page draws |
+| `forecast.py` | Works out expected points for the next five gameweeks |
+| `site/` | The web page itself |
+| `data/` | The latest data, saved on every run |
+| `.github/workflows/update.yml` | The schedule |
+
+To update it by hand, open **Actions**, choose **Update league data**, then **Run workflow**.
+
+If a finished score doesn't match the official one, the page is left as it was and the run shows a red cross.
+
+An unofficial fan project, not connected to the Premier League. Player photos and club badges belong to their owners.

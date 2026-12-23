@@ -4,9 +4,13 @@ on:
   schedule:
     - cron: "23 1,5,9,13,17,21 * * *"   # six times a day, in UTC (first run 6:53 am in India)
   workflow_dispatch:                     # adds a "Run workflow" button
+  push:                                  # also rebuild the page when its files change
+    branches: [main]
 
 permissions:
-  contents: write                        # lets the job save files to this project, nothing else
+  contents: write                        # save the collected data in this project
+  pages: write                           # publish the web page
+  id-token: write                        # needed by GitHub to publish the web page
 
 concurrency:
   group: update-league-data
@@ -15,6 +19,9 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,3 +36,14 @@ jobs:
           git diff --staged --quiet && echo "Nothing new" && exit 0
           git commit -m "Update league data"
           git push
+
+      - name: Build the dashboard's tables
+        run: python3 build.py
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Publish the web page
+        id: publish
+        uses: actions/deploy-pages@v4

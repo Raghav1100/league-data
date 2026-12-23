@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pending Moderation</title>
+<meta name="description" content="Our Fantasy Premier League mini-league: standings, weekly winners, transfers, captains and differentials.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="crest.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="d3.min.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div id="dash-root">
+<div class="lg-wrap is-light">
+
+    <div class="lg-topbar">
+      <button type="button" class="lg-home" data-go="top" aria-label="Back to the top"><svg class="lg-crest" viewBox="0 0 64 72" width="50" height="56" role="img" aria-label="Pending Moderation league crest"><path d="M32 2L60 11V37C60 54 48 64 32 70 16 64 4 54 4 37V11Z" fill="#c8ff4d"/><path d="M32 6.500L56 14.200V37C56 51.500 45.500 60.200 32 65.500 18.500 60.200 8 51.500 8 37V14.200Z" fill="#5a22c8"/><path d="M32 6.500L56 14.200V37C56 51.500 45.500 60.200 32 65.500Z" fill="#2f6fff"/><g fill="#c8ff4d"><path d="M20 12.500l1.5 3.1 3.400.500-2.500 2.400.600 3.400-3-1.600-3 1.600.600-3.400-2.500-2.400 3.400-.500z"/><path d="M32 10.500l1.5 3.1 3.400.500-2.500 2.400.600 3.400-3-1.600-3 1.600.600-3.400-2.500-2.400 3.400-.500z"/><path d="M44 12.500l1.5 3.1 3.400.500-2.500 2.400.600 3.400-3-1.600-3 1.600.600-3.400-2.500-2.400 3.400-.500z"/></g><path d="M25 24Q32 29 39 24L45 26.500 53 37 46.500 42 43.500 39.500V57H20.500V39.500L17.500 42 11 37 19 26.500Z" fill="#fff"/><path d="M50 33L53 37 46.500 42 43.800 39.800Z" fill="#ffb300"/><circle cx="32" cy="43" r="8" fill="#1c0d38"/><path d="M35.500 40.300A4.400 4.400 0 1 0 35.500 45.700" fill="none" stroke="#c8ff4d" stroke-width="2.600" stroke-linecap="round"/></svg></button>
+      <nav class="lg-tabs" aria-label="Sections"><button type="button" data-go="duel">Weeks</button><button type="button" data-go="team">Teams</button><button type="button" data-go="race">Race</button><button type="button" data-go="player">Players</button><button type="button" data-go="board">Rankings</button><button type="button" data-go="crowd">Ownership</button><button type="button" data-go="sold">Transfers</button><button type="button" data-go="captain">Captains</button><button type="button" data-go="whatif">What if</button><button type="button" data-go="records">Records</button></nav>
+      <button type="button" class="lg-theme" data-theme-switch aria-label="Dark theme"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20 14.500A8.500 8.500 0 1 1 9.500 4 7 7 0 0 0 20 14.500Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></g></svg></button>
+      <div class="lg-deadline" data-draw="deadline"></div>
+    </div>
+  <header class="lg-hero" id="top">
+    <div class="lg-night">
+      <svg class="lg-rig left" viewBox="0 0 62 120" width="62" height="120" aria-hidden="true"><g fill="#f4f0ff"><rect x="0" y="0" width="62" height="24" rx="3" fill="#6b4bb8"/><circle cx="9" cy="7" r="3.600"/><circle cx="20" cy="7" r="3.600"/><circle cx="31" cy="7" r="3.600"/><circle cx="42" cy="7" r="3.600"/><circle cx="53" cy="7" r="3.600"/><circle cx="9" cy="17" r="3.600"/><circle cx="20" cy="17" r="3.600"/><circle cx="31" cy="17" r="3.600"/><circle cx="42" cy="17" r="3.600"/><circle cx="53" cy="17" r="3.600"/></g><path d="M31 24V120" stroke="#6b4bb8" stroke-width="4"/></svg>
+      <svg class="lg-rig right" viewBox="0 0 62 120" width="62" height="120" aria-hidden="true"><g fill="#f4f0ff"><rect x="0" y="0" width="62" height="24" rx="3" fill="#6b4bb8"/><circle cx="9" cy="7" r="3.600"/><circle cx="20" cy="7" r="3.600"/><circle cx="31" cy="7" r="3.600"/><circle cx="42" cy="7" r="3.600"/><circle cx="53" cy="7" r="3.600"/><circle cx="9" cy="17" r="3.600"/><circle cx="20" cy="17" r="3.600"/><circle cx="31" cy="17" r="3.600"/><circle cx="42" cy="17" r="3.600"/><circle cx="53" cy="17" r="3.600"/></g><path d="M31 24V120" stroke="#6b4bb8" stroke-width="4"/></svg>
+      <h1 class="lg-name1">Pending Moderation</h1>
+      <p class="lg-lede" id="lede"><span data-draw="lede-when"></span> <b data-draw="leader"></b> <span data-draw="lede-verb"></span> <b data-draw="leaderpts"></b>. <span data-draw="lede-rest"></span></p>
+    </div>
+    <div class="lg-crowd" aria-hidden="true"></div>
+    <div class="lg-boards" data-draw="hoardings"></div>
+    <div class="lg-tiles">
+      <section class="lg-tile lg-tile-pitch" id="standings">
+        <h2 class="lg-tile-h">Standings</h2>
+        <div class="lg-pitch" data-draw="standings"></div>
+      </section>
+      <section class="lg-tile" id="value">
+        <h2 class="lg-tile-h">Squad value</h2>
+        <div data-draw="tile-value"></div>
+      </section>
+      <section class="lg-tile" id="form">
+        <h2 class="lg-tile-h">Last five weeks</h2>
+        <div data-draw="tile-form"></div>
+      </section>
+      <section class="lg-tile" id="ahead">
+        <h2 class="lg-tile-h">Expected points</h2>
+        <span class="lg-seg" role="group" aria-label="How far ahead">
+          <button type="button" data-view="ahead=1" id="ahead-1">Next</button>
+          <button type="button" data-view="ahead=3">Next 3</button>
+          <button type="button" data-view="ahead=5">Next 5</button>
+        </span>
+        <div data-draw="tile-ahead"></div>
+      </section>
+    </div>
+  </header>
+
+  <div class="lg-bar" id="weeks">
+    <div class="lg-bar-top">
+      <span class="lg-bar-now" data-draw="range-label"></span>
+      <span class="lg-seg" role="group" aria-label="Quick ranges">
+        <button type="button" data-range="all">All season</button>
+        <button type="button" data-range="first">First half</button>
+        <button type="button" data-range="second">Second half</button>
+        <button type="button" data-range="five">Last 5</button>
+      </span>
+    </div>
+    <div class="lg-weeks" data-draw="week-strip"></div>
+  </div>
+
+  <p class="lg-note lg-bar-note">Drag across the gameweeks and the whole page recalculates. The color under each week shows who won it.</p>
+
+  <section class="lg-section" id="duel">
+    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4c0 3 1 5 3.5 5M17 5h3c0 3-1 5-3.5 5M12 14v3M8 20h8M10 17h4"/></svg></span><h2 class="lg-h">Who won each week</h2></div>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="Who to compare">
+        <button type="button" data-param="duel=all">All three</button>
+        <button type="button" data-param="duel=Raghav,Arsh">Raghav v Arsh</button>
+        <button type="button" data-param="duel=Raghav,Mohit">Raghav v Mohit</button>
+        <button type="button" data-param="duel=Arsh,Mohit">Arsh v Mohit</button>
+      </span>
+    </div>
+    <div class="lg-panel" data-draw="duel-panel"></div>
+  </section>
+
+  <section class="lg-section" id="team">
+    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M3 9h3v6H3M21 9h-3v6h3"/><circle cx="12" cy="12" r="2.4"/></svg></span><h2 class="lg-h">Inside the week</h2></div>
+    <div class="lg-tools">
+      <span class="lg-step">
+        <button type="button" data-step="-1" aria-label="Previous gameweek">&lsaquo;</button>
+        <b data-draw="team-week"></b>
+        <button type="button" data-step="1" aria-label="Next gameweek">&rsaquo;</button>
+        <button type="button" data-play class="lg-play">Play the season</button>
+      </span>
+      <span class="lg-seg" role="group" aria-label="Whose team">
+        <button type="button" data-view="who=all">Side by side</button>
+        <button type="button" data-view="who=Arsh">Arsh</button>
+        <button type="button" data-view="who=Raghav">Raghav</button>
+        <button type="button" data-view="who=Mohit">Mohit</button>
+      </span>
+    </div>
+    <p class="lg-verdict lg-week-line" data-draw="week-line"></p>
+    <div data-draw="team-pitch"></div>
+    <p class="lg-note">A bright outline marks a starter neither of the others had in their eleven. Click any player to see his season.</p>
+    <h3 class="lg-h3" id="why">Why it went that way</h3>
+    <div class="lg-squads" data-draw="week-why"></div>
+    <h3 class="lg-h3" id="stars">Best and worst on show</h3>
+    <div class="lg-squads" data-draw="week-stars"></div>
+  </section>
+
+  <section class="lg-section" id="race">
+    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><path d="M7 15l4-5 3 3 5-7"/><path d="M15 6h4v4"/></svg></span><h2 class="lg-h">The race</h2></div>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="What the chart shows">
+        <button type="button" data-view="race=gap">Behind the leader</button>
+        <button type="button" data-view="race=points">Weekly points</button>
+        <button type="button" data-view="race=vsavg">Against the average manager</button>
+        <button type="button" data-view="race=overallRank">World rank</button>
+      </span>
+    </div>
+    <div class="lg-panel">
+      <div class="lg-keys" data-draw="race-keys"></div>
+      <div class="lg-chart" data-draw="race-chart"></div>
+      <p class="lg-note">Ringed weeks are when a chip was played. Pick a name to hold its line, or click a week to open that team below.</p>
+    </div>
+  </section>
+
+  <section class="lg-section" id="player">
+    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3L4 5.5 2.5 10l3 1V21h13V11l3-1L20 5.5 15 3a3 3 0 0 1-6 0z"/></svg></span><h2 class="lg-h">Follow a player</h2></div>
+    <p class="lg-note">His score, price and ownership every week, and what each of you did with him.</p>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="Position"><button type="button" data-view="ppos=ALL">All</button><button type="button" data-view="ppos=GK">GK</button><button type="button" data-view="ppos=DEF">DEF</button><button type="button" data-view="ppos=MID">MID</button><button type="button" data-view="ppos=FWD">FWD</button></span>
+      <select class="dash-select" data-draw="player-club" aria-label="Club"></select>
+      <select class="dash-select" data-draw="player-who" aria-label="Owned by"></select>
+      <select class="dash-select lg-pick" data-draw="player-pick" aria-label="Player"></select>
+    </div>
+    <div class="lg-panel" data-draw="player-panel"></div>
+  </section>
+
+  <section class="lg-section" id="board">
+    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.500 4.100 1.200 6L12 16.400 6.700 19.400l1.200-6L3.400 9.300l6-.7z"/></svg></span><h2 class="lg-h">Heroes and passengers</h2></div>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="Ranking">
+        <button type="button" data-param="board=points">Most points</button>
+        <button type="button" data-param="board=value">Best value</button>
+        <button type="button" data-param="board=bench">Left on the bench</button>
+        <button type="button" data-param="board=worst">Worst per start</button>
+        <button type="button" data-param="board=poor">Worst value</button>
+      </span>
+      <span class="lg-seg" role="group" aria-label="Position">
+        <button type="button" data-param="pos=ALL">All</button>
+        <button type="button" data-param="pos=GK">GK</button>
+        <button type="button" data-param="pos=DEF">DEF</button>
+        <button type="button" data-param="pos=MID">MID</button>
+        <button type="button" data-param="pos=FWD">FWD</button>
+      </span>
+    </div>
+    <p class="lg-note" data-draw="board-note"></p>
+    <div class="lg-squads" data-draw="board-cards"></div>
+  </section>
+
+  <section class="lg-section" id="positions">
+    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="8.500" cy="19" r="2"/><circle cx="15.500" cy="19" r="2"/></svg></span><h2 class="lg-h">Points by position</h2></div>
+    <p class="lg-note">The armband is the extra captain score, and is not counted again in the positions.</p>
+    <div class="lg-panel"><div class="lg-chart" style="min-height:220px" data-draw="pos-chart"></div></div>
+  </section>
+
+  <section class="lg-section" id="crowd">
+    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6"/><circle cx="17" cy="9" r="2.400"/><path d="M17 14c2.600 0 4 1.600 4 4.500"/></svg></span><h2 class="lg-h">Us against the crowd</h2></div>
+    <p class="lg-note">Ownership is the share of all FPL managers who had the player that week. A differential is a starter few others had.</p>
+    <div class="lg-tools"><span class="lg-tool-n">A differential is</span><span class="lg-seg" role="group" aria-label="What counts as a differential"><button type="button" data-param="rare=5">Under 5%</button><button type="button" data-param="rare=10">Under 10%</button><button type="button" data-param="rare=20">Under 20%</button></span></div>
+    <p class="lg-verdict" data-draw="own-line"></p>
+    <div class="lg-squads" data-draw="own-totals"></div>
+    <h3 class="lg-h3">Where the points came from</h3>
+    <p class="lg-note">Darker means rarer. Captain points are included.</p>
+    <div class="lg-panel" data-draw="own-bands"></div>
+    <h3 class="lg-h3">Week by week</h3>
+    <div class="lg-tools"><span class="lg-seg" role="group" aria-label="What the chart shows"><button type="button" data-param="crowdline=avg">Average ownership</button><button type="button" data-param="crowdline=run">Differential points so far</button></span></div>
+    <div class="lg-panel"><div class="lg-chart" style="min-height:240px" data-draw="own-chart"></div></div>
+    <h3 class="lg-h3">The players</h3>
+    <div class="lg-tools"><span class="lg-seg" role="group" aria-label="Which players"><button type="button" data-param="crowd=heroes">Best differentials</button><button type="button" data-param="crowd=most">Most owned</button><button type="button" data-param="crowd=least">Least owned</button><button type="button" data-param="crowd=missing">Popular, but not yours</button></span></div>
+    <p class="lg-note" data-draw="own-note"></p>
+    <div class="lg-squads" data-draw="own-cards"></div>
+  </section>
+
+  <section class="lg-section" id="sold">
+    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg></span><h2 class="lg-h">Transfer market</h2></div>
+    <div class="lg-tools">
+      <span class="lg-seg lg-seg-big" role="group" aria-label="Points or squad value">
+        <button type="button" data-param="coin=points">Points</button>
+        <button type="button" data-param="coin=value">Squad value</button>
+      </span>
+    </div>
+    <div class="lg-mode" data-coin="points">
+    <p class="lg-note">What the player bought scored minus what the player sold scored, whether or not he was started. Only points from the gameweeks selected at the top count.</p>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="How long each move is judged">
+        <button type="button" data-param="after=held">While he owned him</button>
+        <button type="button" data-param="after=1">First week</button>
+        <button type="button" data-param="after=3">3 weeks</button>
+        <button type="button" data-param="after=5">5 weeks</button>
+      </span>
+    </div>
+    <p class="lg-verdict" data-draw="move-line"></p>
+    <div class="lg-squads" data-draw="move-totals"></div>
+    <h3 class="lg-h3" id="moverun">Running total</h3>
+    <div class="lg-panel"><div class="lg-chart" style="min-height:240px" data-draw="move-run"></div></div>
+    <h3 class="lg-h3" id="moves">Move by move</h3>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="Best or worst">
+        <button type="button" data-param="moves=best">Points gained</button>
+        <button type="button" data-param="moves=worst">Points lost</button>
+      </span>
+      <span class="lg-seg" role="group" aria-label="Whose moves">
+        <button type="button" data-param="whose=all">Everyone</button>
+        <button type="button" data-param="whose=Arsh">Arsh</button>
+        <button type="button" data-param="whose=Raghav">Raghav</button>
+        <button type="button" data-param="whose=Mohit">Mohit</button>
+      </span>
+    </div>
+    <div class="lg-subs" data-draw="move-cards"></div>
+    </div>
+    <div class="lg-mode" data-coin="value" hidden>
+    <p class="lg-note">Every squad started at &pound;100.0m. This traces each &pound;0.1m gained or lost since, player by player, in the gameweeks selected at the top.</p>
+    <p class="lg-verdict" data-draw="value-line"></p>
+    <div class="lg-squads" data-draw="value-totals"></div>
+    <h3 class="lg-h3" id="valuerun">Value gained and lost over time</h3>
+    <div class="lg-panel"><div class="lg-chart" style="min-height:240px" data-draw="value-run"></div></div>
+    <h3 class="lg-h3" id="valueplayers">Player by player</h3>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="Which players">
+        <button type="button" data-param="money=up">Value gained</button>
+        <button type="button" data-param="money=down">Value lost</button>
+        <button type="button" data-param="money=missed">Rose after being sold</button>
+      </span>
+      <span class="lg-seg" role="group" aria-label="Whose players">
+        <button type="button" data-param="whose=all">Everyone</button>
+        <button type="button" data-param="whose=Arsh">Arsh</button>
+        <button type="button" data-param="whose=Raghav">Raghav</button>
+        <button type="button" data-param="whose=Mohit">Mohit</button>
+      </span>
+    </div>
+    <div class="lg-subs" data-draw="value-cards"></div>
+    </div>
+  </section>
+
+  <section class="lg-section" id="captain">
+    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l14-2v14L5 20z"/><path d="M14 9.500a3 3 0 1 0 0 5"/></svg></span><h2 class="lg-h">The armband</h2></div>
+    <p class="lg-note">Solid bars are what the captain scored. The pale bar behind is the best score any starter managed that week, so the gap is what was left behind.</p>
+    <div class="lg-squads" data-draw="captain-cards"></div>
+  </section>
+
+  <section class="lg-section" id="whatif">
+    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.200" fill="currentColor"/><circle cx="15" cy="12" r="2.200" fill="currentColor"/><circle cx="7" cy="18" r="2.200" fill="currentColor"/></svg></span><h2 class="lg-h">What if</h2></div>
+    <p class="lg-note">Rewrite the rules and see who would be winning.</p>
+    <div class="lg-panel">
+      <div class="lg-ifs">
+        <label>Squad
+          <select class="dash-select" data-select="squad"><option value="real">As it happened</option><option value="gw1">Kept the gameweek 1 squad all season</option></select></label>
+        <label>Starting eleven
+          <select class="dash-select" data-select="eleven"><option value="real">As picked</option><option value="best">The best possible eleven every week</option></select></label>
+        <label>Captain
+          <select class="dash-select" data-select="cap"><option value="real">As picked</option><option value="best">The top scorer in the eleven every week</option><option value="none">Nobody, ever</option><option value="Haaland">Haaland whenever he starts</option></select></label>
+      </div>
+      <p class="lg-verdict" data-draw="if-line"></p>
+      <div data-draw="if-bars"></div>
+    </div>
+  </section>
+
+  <section class="lg-section" id="records">
+    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="5"/><path d="M8.500 11L5 3h5l2 5 2-5h5l-3.500 8"/></svg></span><h2 class="lg-h">Bragging rights</h2></div>
+    <p class="lg-note">The best of the three on each line is marked with a shirt.</p>
+    <div class="lg-panel lg-scroll">
+      <table class="lg-t lg-rec">
+        <thead><tr><th>Record</th><th class="lg-num">Arsh</th><th class="lg-num">Raghav</th><th class="lg-num">Mohit</th></tr></thead>
+        <tbody data-draw="record-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="lg-foot" id="notes">
+    <summary>How these numbers are worked out</summary>
+    <p>Squads, points, transfers and ranks come from the official Fantasy Premier League game. A small program collects them several times a day and rebuilds this page. It checks every finished score against the official one first. <span id="built"></span></p>
+    <p>A gameweek still being played shows the points so far. Automatic substitutions are added once the game makes them, and nobody wins the week until it is final.</p>
+    <p>Ownership is taken at each gameweek&rsquo;s deadline. Points from differentials include the captain&rsquo;s extra score. &ldquo;Popular, but not yours&rdquo; covers players at least 8% owned in some week this season.</p>
+    <p>A starter is anyone who counted that week, after automatic substitutions. Captain points are included in totals, and left out of &ldquo;per start&rdquo; so players compare fairly. Value uses each player&rsquo;s price today, not what anyone paid.</p>
+    <p>The worst lists only include players with enough starts in the weeks chosen: five over the whole season, fewer over a shorter stretch.</p>
+    <p>Transfer points compare the player bought with the player sold in the same weeks. &ldquo;While he owned him&rdquo; stops counting once the player bought leaves the squad, when the next move takes over. Free Hit moves lasted a week, so they are judged on that week alone. A player bought and moved on again in the same week is skipped, and only the final swap counts.</p>
+    <p>What if: bench players come in for starters who did not play, following the usual formation rules, and the vice-captain steps up when the captain is missing. Keeping the gameweek 1 squad also keeps that week&rsquo;s captain and bench order. Best possible elevens use hindsight that nobody had.</p>
+    <p>Expected points assume nobody makes a transfer or plays a chip. Each forecast uses a player&rsquo;s recent minutes, expected goals and assists, saves, bonus and defensive points, adjusted for the opponent and for home or away. The best eleven is picked for each week, and its top player is captained and counts double. <span id="tested"></span> Injury news is updated with everything else.</p>
+    <p>Squad value is every player at his current price plus money in the bank, at each gameweek&rsquo;s deadline. A player adds value when his price rises while he is owned. Selling pays back only half of any rise, so value often slips in the week of a sale. That loss is counted against the player sold.</p>
+    <p>Player photographs and club badges are supplied by the Premier League.</p>
+  </details>
+
+</div>
+</div>
+</body>
+</html>

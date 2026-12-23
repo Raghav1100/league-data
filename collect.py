@@ -46,7 +46,7 @@ def load(name, default):
 # ---------- 2. TRANSFORM ----------
 def tidy_players(game):
     clubs = {t["id"]: t["short_name"] for t in game["teams"]}
-    keep = ("id", "code", "web_name", "now_cost", "selected_by_percent", "status", "news", "chance_of_playing_next_round")
+    keep = ("id", "code", "team_code", "web_name", "now_cost", "selected_by_percent", "status", "news", "chance_of_playing_next_round")
     return [{**{k: p.get(k) for k in keep}, "club": clubs[p["team"]], "pos": POSITIONS.get(p["element_type"], "?")}
             for p in game["elements"]]
 
