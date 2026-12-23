@@ -11,6 +11,7 @@ The dashboard for our Fantasy Premier League mini-league. It updates itself seve
 | `build.py` | Turns it into the tables the page draws |
 | `forecast.py` | Works out expected points for the next five gameweeks |
 | `model.json` | The trained model that `forecast.py` asks |
+| `last_season.json` | Each player’s minutes and points last season, which the model also uses |
 | `training/` | How the model was trained and tested. Not part of the daily update, and the file paths need changing to run it elsewhere |
 | `site/` | The web page itself |
 | `data/` | The latest data, saved on every run |

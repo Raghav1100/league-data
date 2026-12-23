@@ -1181,14 +1181,25 @@ window.dash = (() => {
     return f;
   }
   const formTag = (f) => h('span', 'lg-form ' + f.way, { up: '\u25B2 ', down: '\u25BC ', flat: '', none: '' }[f.way] + f.word);
+  const pc = (v) => `${Math.round(v * 100)}%`;
   function fixtureCell(n, pos) {
     const c = h('span', 'lg-fix', h('span', 'lg-fix-v', n.vs.length ? n.vs.map(([o, home]) => `${o} (${home ? 'H' : 'A'})`).join(', ') : 'No match'), h('b', '', num(n.xp, 1)));
     c.title = n.vs.map(([o]) => { const [a, d] = INFO.strength[o], word = (v, up, down) => (v >= 1.08 ? up : v <= .92 ? down : 'an average'); return `${o}: ${word(a, 'a strong', 'a weak')} attack, ${word(d, 'a leaky', 'a tight')} defense`; }).join('; ');
     const k = tint(c, n, pos); if (k) c.title += `. ${HARD[k][0].toUpperCase() + HARD[k].slice(1)} for his position`; return c;
   }
+  // The three best armband picks in each current squad for the next gameweek.
+  dash.draw('captain-next', (el) => {
+    el.replaceChildren(); const on = LIST[0].next.length; el.previousElementSibling.hidden = !on; if (!on) return;
+    el.previousElementSibling.querySelector('span').textContent = `Who to captain in gameweek ${LIST[0].next[0].gw}`;
+    for (const m of ORDER) {
+      const box = squad(m), best = squadNow(m).map((r) => ABOUT.get(r.player)).filter((r) => r && r.next[0].vs.length).sort((a, b) => b.next[0].xp - a.next[0].xp).slice(0, 3);
+      best.forEach((r, i) => { const n = r.next[0]; box.append(h('div', 'lg-armpick', h('span', 'lg-place', String(i + 1)), plink(r.player, face(r.player, 44)), h('div', '', h('div', 'lg-name', badge(r.club, 18), h('span', '', r.player)), h('div', 'lg-meta', h('b', '', pc(n.big)), ' for 8+ points')), fixtureCell(n, r.pos))); });
+      el.append(box);
+    }
+  });
   function ahead(name) {
     const r = ABOUT.get(name); if (!r.next.length) return null;
-    return h('div', 'lg-next', h('p', 'lg-why-h', `Next opponents and expected points: ${num(d3.sum(r.next, (n) => n.xp), 1)} in all`), h('div', 'lg-next-row', ...r.next.map((n) => h('div', '', h('span', 'lg-meta', `GW${n.gw}`), fixtureCell(n, r.pos)))));
+    return h('div', 'lg-next', h('p', 'lg-why-h', `Next opponents and expected points: ${num(d3.sum(r.next, (n) => n.xp), 1)} in all, with his chance of scoring 8 or more and of playing an hour`), h('div', 'lg-next-row', ...r.next.map((n) => h('div', '', h('span', 'lg-meta', `GW${n.gw}`), fixtureCell(n, r.pos), h('span', 'lg-meta lg-odds', h('span', '', h('b', '', pc(n.big)), ' for 8+'), h('span', '', h('b', '', pc(n.hour)), ' plays an hour'))))));
   }
   const drawComp = () => { sync(); paintLines(); ['comp-names', 'comp-pick', 'comp-chart', 'comp-table'].forEach((n) => dash.draw(n)); };
   function addComp(name) { if (!ABOUT.has(name) || V.comp.includes(name)) return; V.comp = [...V.comp, name].slice(-4); drawComp(); dash.draw('player-panel'); }
@@ -1330,6 +1341,8 @@ window.dash = (() => {
     if (who[0].next.length) {
       head('What is next, with expected points');
       who[0].next.forEach((n, k) => { const best = d3.max(who, (r) => r.next[k].xp); body.append(h('tr', '', h('th', '', `Gameweek ${n.gw}`), ...who.map((r) => h('td', who.length > 1 && r.next[k].xp === best ? 'lg-best' : '', fixtureCell(r.next[k], r.pos))))); });
+      line('Chance of 8+ points next', who.map((r) => r.next[0].big), pc, true);
+      line('Chance he plays an hour next', who.map((r) => r.next[0].hour), pc, true);
       line(`Next ${who[0].next.length} together`, who.map((r) => d3.sum(r.next, (n) => n.xp)), (v) => num(v, 1), true);
     }
     el.replaceChildren(table);
