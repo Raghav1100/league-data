@@ -198,6 +198,7 @@
       <input class="dash-select lg-find" data-find type="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off">
       <select class="dash-select lg-pick" data-draw="player-pick" aria-label="Player"></select>
     </div>
+    <div class="lg-tint"></div>
     <div class="lg-panel" data-draw="player-panel"></div>
   </section>
 
@@ -216,18 +217,20 @@
       <span class="lg-seg" role="group" aria-label="How to show it" data-draw="comp-mode"><button type="button" data-view="mode=avg">Recent average</button><button type="button" data-view="mode=week">Each week</button><button type="button" data-view="mode=sum">Added up</button></span></div>
     <div class="lg-panel" data-draw="comp-chart"></div>
     <div class="lg-tools"><span class="lg-seg" role="group" aria-label="Totals or per match"><button type="button" data-view="per=total">Totals</button><button type="button" data-view="per=match">Per match</button></span></div>
+    <div class="lg-tint"></div>
     <div class="lg-panel lg-scroll" data-draw="comp-table"></div>
   </section>
 
   <section class="lg-section" data-tab="players" data-sub="like-for-like" data-name="Like for like" hidden id="peers">
     <h3 class="lg-sr">Like for like</h3>
-    <p class="lg-note">Each player in the squad against others in his position at a similar price. His place is shown on total points, form and expected points, above his next five opponents (H is home, A is away, and a stronger tint means more expected points). A colored letter shows who else in the league has him. Pick a player to see who else that money buys.</p>
+    <p class="lg-note">Each player in the squad against others in his position at a similar price. His place is shown on total points, form and expected points, above his next five opponents (H is home, A is away). A colored letter shows who else in the league has him. Pick a player to see who else that money buys.</p>
     <div class="lg-tools">
       <span class="lg-seg" role="group" aria-label="Whose squad"><button type="button" data-view="peer=Arsh">Arsh</button><button type="button" data-view="peer=Raghav">Raghav</button><button type="button" data-view="peer=Mohit">Mohit</button></span>
       <span class="lg-pair"><span class="lg-tool-n">Price within</span><span class="lg-seg" role="group" aria-label="Price range"><button type="button" data-view="room=0.3">&pound;0.3m</button><button type="button" data-view="room=0.5">&pound;0.5m</button><button type="button" data-view="room=1">&pound;1.0m</button></span></span>
       <span class="lg-pair"><span class="lg-tool-n">Rank by</span><span class="lg-seg" role="group" aria-label="Rank by"><button type="button" data-view="rank=season">Total points</button><button type="button" data-view="rank=last">Form</button><button type="button" data-view="rank=next1">Next match</button><button type="button" data-view="rank=next3">Next three</button><button type="button" data-view="rank=next">Next five</button></span></span>
     </div>
     <p class="lg-verdict" data-draw="peer-line"></p>
+    <div class="lg-tint"></div>
     <div class="lg-panel" data-draw="peer-squad"></div>
     <div class="lg-tools"><span class="lg-seg" role="group" aria-label="What the table shows"><button type="button" data-view="view=stats">How they are doing</button><button type="button" data-view="view=ahead">Coming fixtures</button></span></div>
     <div class="lg-panel" id="peer-detail" data-draw="peer-table"></div>
@@ -243,6 +246,7 @@
     </div>
     <p class="lg-verdict" data-draw="idea-line"></p>
     <p class="lg-note" data-draw="idea-note"></p>
+    <div class="lg-tint"></div>
     <div class="lg-ideas" data-draw="idea-cards"></div>
   </section>
 
@@ -356,6 +360,7 @@
     <p>Chips: a Bench Boost is worth what the bench scored, and a Triple Captain is worth the captain&rsquo;s score once more. A Free Hit is compared with last week&rsquo;s team left as it was, with automatic substitutions. A Wildcard adds up its swaps, each counted for as long as the new player stayed.</p>
     <p>Transfer points compare the player bought with the player sold in the same weeks. &ldquo;While he owned him&rdquo; stops counting once the player bought leaves the squad, when the next move takes over. Free Hit moves lasted a week, so they are judged on that week alone. A player bought and moved on again in the same week is skipped, and only the final swap counts.</p>
     <p>What if: bench players come in for starters who did not play, following the usual formation rules, and the vice-captain steps up when the captain is missing. Keeping the gameweek 1 squad also keeps that week&rsquo;s captain and bench order. Best possible elevens use hindsight that nobody had.</p>
+    <p>Fixture colors show how hard the match is for that player&rsquo;s position. Defenders and goalkeepers are judged against the opponent&rsquo;s attack, midfielders and forwards against its defense, and home matches count as easier. The ratings are our own, from this season&rsquo;s goals and expected goals, so they can differ from the ones in the FPL app.</p>
     <p>Expected points assume nobody makes a transfer or plays a chip. They come from a model of our own, trained on every player in four finished seasons. It looks at how much a player has been playing, his expected goals and assists, points, bonus, saves and defensive work, his price and ownership, home or away, and how strong both clubs have been in attack and defense, with recent weeks counting most. Injuries, doubts and suspensions then lower it, using the news in the game. Football is hard to predict, so treat small gaps between players as a tie. <span id="tested"></span></p>
     <p>Squad value is every player at his current price plus money in the bank, at each gameweek&rsquo;s deadline. A player adds value when his price rises while he is owned. Selling pays back only half of any rise, so value often slips in the week of a sale. That loss is counted against the player sold.</p>
     <p>Player photographs and club badges are supplied by the Premier League.</p>

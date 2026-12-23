@@ -482,3 +482,16 @@ svg, img { display: block; vertical-align: middle; } table { border-collapse: co
   @media (max-width: 480px) { #dash-root .lg-cd { width: 31px; } #dash-root .lg-deadline { gap: 3px; } #dash-root .lg-cd-t { margin-right: 4px; letter-spacing: -.01em; } #dash-root .lg-wrap .lg-topbar { gap: 6px; padding-left: 10px; padding-right: 6px; } #dash-root .lg-wrap .lg-theme { width: 40px; } }
   @media (max-width: 384px) { #dash-root .lg-cd-t > span { display: none; } }
   @media (max-width: 350px) { #dash-root .lg-tile :is(.up, .down) { display: none; } #dash-root .lg-dock button span { letter-spacing: -.02em; } }
+
+  /* fixture colours, by difficulty or by expected points */
+  .lg-tint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; } .lg-tint-k { display: flex; gap: 3px; } .lg-tint-k > span { padding: 5px 9px; border-radius: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; text-align: center; }
+  .lg-wrap[data-tint="diff"] .lg-tint-k.xp, .lg-wrap[data-tint="xp"] .lg-tint-k.diff { display: none; }
+  #dash-root [data-tint="diff"] .fd1, #dash-root [data-tint="xp"] .fx1 { background: #0a7648; color: #fff; }
+  #dash-root [data-tint="diff"] .fd2, #dash-root [data-tint="xp"] .fx2 { background: #93dfb4; color: #10291c; }
+  #dash-root [data-tint="diff"] .fd3, #dash-root [data-tint="xp"] .fx3 { background: #e3e0eb; color: #221d30; }
+  #dash-root [data-tint="diff"] .fd4, #dash-root [data-tint="xp"] .fx4 { background: #f8aca2; color: #3a100c; }
+  #dash-root [data-tint="diff"] .fd5, #dash-root [data-tint="xp"] .fx5 { background: #a51534; color: #fff; }
+  #dash-root .is-dark[data-tint="diff"] .fd3, #dash-root .is-dark[data-tint="xp"] .fx3 { background: #4b4661; color: #f4f1fb; }
+  #dash-root .lg-minif i { color: inherit; opacity: .9; } #dash-root :is(.lg-fix, .lg-minif):is(.fd1, .fd2, .fd3, .fd4, .fd5) { transition: background-color .2s; }
+  @media (max-width: 760px) { .lg-tint, .lg-tint-k { width: 100%; } .lg-tint .lg-pair { width: 100%; } .lg-tint-k > span { flex: 1 1 0; padding: 5px 2px; } }
+  @media (max-width: 480px) { #dash-root .lg-mate .lg-minif { font-size: 11px; letter-spacing: -.035em; padding-inline: 0; } }

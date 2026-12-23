@@ -1141,9 +1141,28 @@ window.dash = (() => {
   const holders = {}; for (const m of ORDER) for (const r of squadNow(m)) (holders[r.player] ||= []).push(m);
   function others(name, but) { const who = (holders[name] || []).filter((m) => m !== but); if (!who.length) return null;
     return h('span', 'lg-has', ...who.map((m) => { const b = h('i', '', m[0]); paint(b, m); b.title = `${m} has him`; b.setAttribute('aria-label', `${m} has him`); return b; })); }
-  // His next five opponents in one short row. Capital H or A is home or away; a stronger tint means more expected points.
+  // How hard a match is for his position, 1 (very easy) to 5 (very hard): defenders and keepers face the rival's attack,
+  // midfielders and forwards its defense, and playing at home helps. Every club, home and away, is ranked to set the bands.
+  const ease = (side, club, home) => { const [a, d] = INFO.strength[club]; return (side ? 1 / a : d) * (home ? 1.1 : 1 / 1.1); };
+  const TOUGH = [0, 1].map((side) => { const all = Object.keys(INFO.strength).flatMap((c) => [ease(side, c, 1), ease(side, c, 0)]).sort(d3.ascending); return [.85, .6, .4, .15].map((q) => d3.quantileSorted(all, q)); });
+  const HARD = ['', 'very easy', 'easy', 'average', 'hard', 'very hard'];
+  function tint(c, n, pos) {
+    if (!n.vs.length) return 0; const side = pos === 'GK' || pos === 'DEF' ? 1 : 0, e = d3.mean(n.vs, ([o, at]) => ease(side, o, at));
+    const at = TOUGH[side].findIndex((b) => e >= b), k = at < 0 ? 5 : at + 1; c.classList.add('fd' + k, 'fx' + (n.xp >= 5 ? 1 : n.xp >= 4 ? 2 : n.xp >= 3 ? 3 : n.xp >= 2 ? 4 : 5)); return k;
+  }
+  // The colour key, with a switch between the two ways to colour.
+  const wrap = document.querySelector('#dash-root .lg-wrap'), setTint = (v) => { wrap.dataset.tint = v; each('#dash-root [data-tintby]', (b) => press(b, b.dataset.tintby === v)); };
+  each('#dash-root .lg-tint', (el) => {
+    if (!LIST[0].next.length) { el.hidden = true; return; }
+    const by = (v, t) => { const b = h('button', '', t); b.type = 'button'; b.dataset.tintby = v; b.addEventListener('click', () => { setTint(v); try { localStorage.setItem('tint', v); } catch (e) { /* not remembered */ } }); return b; };
+    const seg = h('span', 'lg-seg', by('diff', 'Difficulty'), by('xp', 'Expected points')); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Color fixtures by');
+    const key = (cls, words) => h('span', 'lg-tint-k ' + cls, ...words.map((w, i) => h('span', 'fd' + (i + 1) + ' fx' + (i + 1), w)));
+    el.append(h('span', 'lg-pair', h('span', 'lg-tool-n', 'Color fixtures by'), seg), key('diff', ['Very easy', 'Easy', 'Average', 'Hard', 'Very hard']), key('xp', ['5+', '4 to 5', '3 to 4', '2 to 3', 'Under 2']));
+  });
+  setTint((() => { try { return localStorage.getItem('tint') === 'xp' ? 'xp' : 'diff'; } catch (e) { return 'diff'; } })());
+  // His next five opponents in one short row. Capital H or A is home or away.
   const mini = (r) => h('span', 'lg-minis', ...r.next.map((n) => { const c = h('span', 'lg-minif', n.vs.length ? n.vs.map(([o]) => o).join('/') : '\u2013', h('i', '', n.vs.length ? n.vs.map(([, at]) => (at ? 'H' : 'A')).join('/') : '')); c.title = `Gameweek ${n.gw}: ${n.vs.length ? n.vs.map(([o, at]) => `${o} ${at ? 'at home' : 'away'}`).join(', ') : 'no match'}, ${num(n.xp, 1)} expected points`;
-    c.style.setProperty('--heat', Math.round(Math.max(0, Math.min(1, (n.xp - 1.5) / 5)) * 80) + '%'); return c; }));
+    const k = tint(c, n, r.pos); if (k) c.title += `, ${HARD[k]} for his position`; return c; }));
   // ---- comparing players -------------------------------------------------------------------------------------
   const ABOUT = new Map(LIST.map((r) => [r.player, r]));
   V.comp = [LIST.find((r) => r.player === 'Haaland') || d3.greatest(LIST, (r) => r.total)].map((r) => [r.player, d3.greatest(LIST.filter((q) => q.pos === r.pos && q !== r), (q) => q.total).player]).flat();
@@ -1162,14 +1181,14 @@ window.dash = (() => {
     return f;
   }
   const formTag = (f) => h('span', 'lg-form ' + f.way, { up: '\u25B2 ', down: '\u25BC ', flat: '', none: '' }[f.way] + f.word);
-  function fixtureCell(n) {
+  function fixtureCell(n, pos) {
     const c = h('span', 'lg-fix', h('span', 'lg-fix-v', n.vs.length ? n.vs.map(([o, home]) => `${o} (${home ? 'H' : 'A'})`).join(', ') : 'No match'), h('b', '', num(n.xp, 1)));
     c.title = n.vs.map(([o]) => { const [a, d] = INFO.strength[o], word = (v, up, down) => (v >= 1.08 ? up : v <= .92 ? down : 'an average'); return `${o}: ${word(a, 'a strong', 'a weak')} attack, ${word(d, 'a leaky', 'a tight')} defense`; }).join('; ');
-    c.style.setProperty('--heat', Math.round(Math.max(0, Math.min(1, (n.xp - 1.5) / 5)) * 62) + '%'); return c;
+    const k = tint(c, n, pos); if (k) c.title += `. ${HARD[k][0].toUpperCase() + HARD[k].slice(1)} for his position`; return c;
   }
   function ahead(name) {
     const r = ABOUT.get(name); if (!r.next.length) return null;
-    return h('div', 'lg-next', h('p', 'lg-why-h', `Next opponents and expected points: ${num(d3.sum(r.next, (n) => n.xp), 1)} in all`), h('div', 'lg-next-row', ...r.next.map((n) => h('div', '', h('span', 'lg-meta', `GW${n.gw}`), fixtureCell(n)))));
+    return h('div', 'lg-next', h('p', 'lg-why-h', `Next opponents and expected points: ${num(d3.sum(r.next, (n) => n.xp), 1)} in all`), h('div', 'lg-next-row', ...r.next.map((n) => h('div', '', h('span', 'lg-meta', `GW${n.gw}`), fixtureCell(n, r.pos)))));
   }
   const drawComp = () => { sync(); paintLines(); ['comp-names', 'comp-pick', 'comp-chart', 'comp-table'].forEach((n) => dash.draw(n)); };
   function addComp(name) { if (!ABOUT.has(name) || V.comp.includes(name)) return; V.comp = [...V.comp, name].slice(-4); drawComp(); dash.draw('player-panel'); }
@@ -1310,7 +1329,7 @@ window.dash = (() => {
     }
     if (who[0].next.length) {
       head('What is next, with expected points');
-      who[0].next.forEach((n, k) => { const best = d3.max(who, (r) => r.next[k].xp); body.append(h('tr', '', h('th', '', `Gameweek ${n.gw}`), ...who.map((r) => h('td', who.length > 1 && r.next[k].xp === best ? 'lg-best' : '', fixtureCell(r.next[k]))))); });
+      who[0].next.forEach((n, k) => { const best = d3.max(who, (r) => r.next[k].xp); body.append(h('tr', '', h('th', '', `Gameweek ${n.gw}`), ...who.map((r) => h('td', who.length > 1 && r.next[k].xp === best ? 'lg-best' : '', fixtureCell(r.next[k], r.pos))))); });
       line(`Next ${who[0].next.length} together`, who.map((r) => d3.sum(r.next, (n) => n.xp)), (v) => num(v, 1), true);
     }
     el.replaceChildren(table);
@@ -1374,7 +1393,7 @@ window.dash = (() => {
       ...(me.next.length ? [['Next five opponents', mini], ['Next five expected', xpAll, (v) => num(v, 1), 1]] : []), ['Owned by', (r) => r.owned[p.to - 1], share, 0]];
     // The same players, seen through their coming opponents.
     if (V.view === 'ahead' && me.next.length) cols.splice(0, cols.length, ['Price', (r) => r.price, (v) => pounds(v), 0], ['Last five weeks', RANK.last[2], String, 1], ['Form', formTag], ['Next three', soon(3), (v) => num(v, 1), 1], ['Next five', xpAll, (v) => num(v, 1), 1],
-      ...me.next.map((n, k) => [`GW${n.gw}`, (r) => r.next[k].xp, (v, r) => fixtureCell(r.next[k]), 1]));
+      ...me.next.map((n, k) => [`GW${n.gw}`, (r) => r.next[k].xp, (v, r) => fixtureCell(r.next[k], r.pos), 1]));
     el.replaceChildren(h('div', 'lg-peer-h', face(me.player, 58), h('div', '', h('p', 'lg-verdict', wide ? `Nobody else costs close to ${me.player}` : `${me.player} is ${nth(place)} of ${list.length} for his price`),
       wide ? null : h('p', 'lg-peer-say', ...trio().flatMap((k, i) => { const at = placeBy(k); return [i ? ', ' : '', h('b', tierOf(at, list.length), nth(at)), { season: ' on total points', last: ' on form', next1: ' for the next match', next3: ' for the next three', next: ' for the next five' }[k]]; }), '.'),
       h('p', 'lg-note', wide ? 'These are the nearest in price at his position.' : `${{ GK: 'Goalkeepers', DEF: 'Defenders', MID: 'Midfielders', FWD: 'Forwards' }[me.pos]} from ${pounds(Math.max(0, me.price - V.room))} to ${pounds(me.price + +V.room)} who have played lately, ranked by ${RANK[V.rank][1]}. The Compare button skips anyone ${V.peer} already has.`))));
@@ -1481,7 +1500,7 @@ window.dash = (() => {
       const box = h('div', 'lg-idea', h('div', 'lg-idea-h', h('span', 'lg-place', String(i + 1)), h('div', 'lg-idea-g', ...c.gains.map(([k, v]) => h('span', k === weeks ? 'on' : '', SPAN[k], h('b', v - cost > .05 ? 'up' : v - cost < -.05 ? 'down' : '', plus(v - cost)))))));
       for (const t of [...c.set].sort((a, b) => 'GDMF'.indexOf(a.out.pos[0]) - 'GDMF'.indexOf(b.out.pos[0]))) {
         const side = (r, cls, price, why) => h('div', 'lg-idea-p ' + cls, plink(r.player, face(r.player, 50)), h('div', '', h('div', 'lg-name', badge(r.club, 18), h('span', '', r.player), others(r.player, V.peer)), h('div', 'lg-meta', `${cls === 'out' ? 'Sell for' : 'Buy for'} ${pounds(price)}`), h('div', 'lg-meta' + (cls === 'out' && r.news ? ' lg-news' : ''), why)), h('b', 'lg-num1', num(d3.sum(r.next.slice(0, weeks), (q) => q.xp), 1)));
-        box.append(h('div', 'lg-idea-s', side(t.out, 'out', sell.get(t.out.player) / 10, outWhy(t.out)), side(t.in, 'in', t.in.price, reason(t.in, weeks)), h('div', 'lg-idea-f', ...t.in.next.slice(0, Math.max(3, weeks)).map(fixtureCell))));
+        box.append(h('div', 'lg-idea-s', side(t.out, 'out', sell.get(t.out.player) / 10, outWhy(t.out)), side(t.in, 'in', t.in.price, reason(t.in, weeks)), h('div', 'lg-idea-f', ...t.in.next.slice(0, Math.max(3, weeks)).map((n) => fixtureCell(n, t.in.pos)))));
       }
       const see = h('button', 'lg-more', 'Compare them'); see.type = 'button'; see.addEventListener('click', () => { V.comp = c.set.flatMap((t) => [t.out.player, t.in.player]).slice(0, 4); drawComp(); dash.draw('player-panel'); go('compare'); });
       box.append(h('div', 'lg-idea-e', h('span', '', h('b', '', pounds(c.spare)), ' left over'), see)); el.append(box);
