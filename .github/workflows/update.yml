@@ -18,7 +18,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url || steps.again.outputs.page_url }}
@@ -27,6 +27,12 @@ jobs:
 
       - name: Collect the data
         run: python3 collect.py
+
+      # Once per finished gameweek. If FPL is slow or refuses, the page keeps the previous week's numbers.
+      - name: See what the world's top managers did
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python3 top_managers.py
 
       # After each finished gameweek the forecast model learns from it. If this fails, the last good model stays in use.
       - name: Is there a new gameweek to learn from?
