@@ -13,22 +13,21 @@
 </head>
 <body>
 <div id="dash-root">
-<div class="lg-wrap is-light">
+<div class="lg-wrap is-light at-home">
 
     <div class="lg-topbar">
-      <button type="button" class="lg-home" data-go="top" aria-label="Back to the top"><svg class="lg-crest" viewBox="0 0 64 72" width="50" height="56" role="img" aria-label="Pending Moderation league crest"><path d="M32 2L60 11V37C60 54 48 64 32 70 16 64 4 54 4 37V11Z" fill="#c8ff4d"/><path d="M32 6.500L56 14.200V37C56 51.500 45.500 60.200 32 65.500 18.500 60.200 8 51.500 8 37V14.200Z" fill="#5a22c8"/><path d="M32 6.500L56 14.200V37C56 51.500 45.500 60.200 32 65.500Z" fill="#2f6fff"/><g fill="#c8ff4d"><path d="M20 12.500l1.5 3.1 3.400.500-2.500 2.400.600 3.400-3-1.600-3 1.600.600-3.400-2.500-2.400 3.400-.500z"/><path d="M32 10.500l1.5 3.1 3.400.500-2.500 2.400.600 3.400-3-1.600-3 1.600.600-3.400-2.500-2.400 3.400-.500z"/><path d="M44 12.500l1.5 3.1 3.400.500-2.500 2.400.600 3.400-3-1.600-3 1.600.600-3.400-2.500-2.400 3.400-.500z"/></g><path d="M25 24Q32 29 39 24L45 26.500 53 37 46.500 42 43.500 39.500V57H20.500V39.500L17.500 42 11 37 19 26.500Z" fill="#fff"/><path d="M50 33L53 37 46.500 42 43.800 39.800Z" fill="#ffb300"/><circle cx="32" cy="43" r="8" fill="#1c0d38"/><path d="M35.500 40.300A4.400 4.400 0 1 0 35.500 45.700" fill="none" stroke="#c8ff4d" stroke-width="2.600" stroke-linecap="round"/></svg></button>
-      <nav class="lg-tabs" aria-label="Sections"><button type="button" data-go="duel">Weeks</button><button type="button" data-go="team">Teams</button><button type="button" data-go="race">Race</button><button type="button" data-go="player">Players</button><button type="button" data-go="board">Rankings</button><button type="button" data-go="crowd">Ownership</button><button type="button" data-go="sold">Transfers</button><button type="button" data-go="chips">Chips</button><button type="button" data-go="captain">Captains</button><button type="button" data-go="whatif">What if</button><button type="button" data-go="records">Records</button></nav>
+      <button type="button" class="lg-home" data-to="home" aria-label="Home"><svg class="lg-crest" viewBox="0 0 64 72" width="50" height="56" role="img" aria-label="Pending Moderation league crest"><path d="M32 2L60 11V37C60 54 48 64 32 70 16 64 4 54 4 37V11Z" fill="#c8ff4d"/><path d="M32 6.500L56 14.200V37C56 51.500 45.500 60.200 32 65.500 18.500 60.200 8 51.500 8 37V14.200Z" fill="#5a22c8"/><path d="M32 6.500L56 14.200V37C56 51.500 45.500 60.200 32 65.500Z" fill="#2f6fff"/><g fill="#c8ff4d"><path d="M20 12.500l1.5 3.1 3.400.500-2.500 2.400.600 3.400-3-1.600-3 1.600.600-3.400-2.500-2.400 3.400-.500z"/><path d="M32 10.500l1.5 3.1 3.400.500-2.500 2.400.600 3.400-3-1.600-3 1.600.600-3.400-2.500-2.400 3.400-.500z"/><path d="M44 12.500l1.5 3.1 3.400.500-2.500 2.400.600 3.400-3-1.600-3 1.600.600-3.400-2.500-2.400 3.400-.500z"/></g><path d="M25 24Q32 29 39 24L45 26.500 53 37 46.500 42 43.500 39.500V57H20.500V39.500L17.500 42 11 37 19 26.500Z" fill="#fff"/><path d="M50 33L53 37 46.500 42 43.800 39.800Z" fill="#ffb300"/><circle cx="32" cy="43" r="8" fill="#1c0d38"/><path d="M35.500 40.300A4.400 4.400 0 1 0 35.500 45.700" fill="none" stroke="#c8ff4d" stroke-width="2.600" stroke-linecap="round"/></svg></button>
+      <nav class="lg-tabs" aria-label="Main"><button type="button" data-to="home">Home</button><button type="button" data-to="weeks">Weeks</button><button type="button" data-to="squads">Squads</button><button type="button" data-to="players">Players</button><button type="button" data-to="transfers">Transfers</button><button type="button" data-to="extras">Extras</button><i class="lg-mark" aria-hidden="true"></i></nav>
       <button type="button" class="lg-theme" data-theme-switch aria-label="Dark theme"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20 14.500A8.500 8.500 0 1 1 9.500 4 7 7 0 0 0 20 14.500Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></g></svg></button>
       <div class="lg-deadline" data-draw="deadline"></div>
     </div>
-  <header class="lg-hero" id="top">
+  <header class="lg-hero" id="top" data-tab="home">
     <div class="lg-night">
       <svg class="lg-rig left" viewBox="0 0 62 120" width="62" height="120" aria-hidden="true"><g fill="#f4f0ff"><rect x="0" y="0" width="62" height="24" rx="3" fill="#6b4bb8"/><circle cx="9" cy="7" r="3.600"/><circle cx="20" cy="7" r="3.600"/><circle cx="31" cy="7" r="3.600"/><circle cx="42" cy="7" r="3.600"/><circle cx="53" cy="7" r="3.600"/><circle cx="9" cy="17" r="3.600"/><circle cx="20" cy="17" r="3.600"/><circle cx="31" cy="17" r="3.600"/><circle cx="42" cy="17" r="3.600"/><circle cx="53" cy="17" r="3.600"/></g><path d="M31 24V120" stroke="#6b4bb8" stroke-width="4"/></svg>
       <svg class="lg-rig right" viewBox="0 0 62 120" width="62" height="120" aria-hidden="true"><g fill="#f4f0ff"><rect x="0" y="0" width="62" height="24" rx="3" fill="#6b4bb8"/><circle cx="9" cy="7" r="3.600"/><circle cx="20" cy="7" r="3.600"/><circle cx="31" cy="7" r="3.600"/><circle cx="42" cy="7" r="3.600"/><circle cx="53" cy="7" r="3.600"/><circle cx="9" cy="17" r="3.600"/><circle cx="20" cy="17" r="3.600"/><circle cx="31" cy="17" r="3.600"/><circle cx="42" cy="17" r="3.600"/><circle cx="53" cy="17" r="3.600"/></g><path d="M31 24V120" stroke="#6b4bb8" stroke-width="4"/></svg>
       <h1 class="lg-name1">Pending Moderation</h1>
       <p class="lg-lede" id="lede"><span data-draw="lede-when"></span> <b data-draw="leader"></b> <span data-draw="lede-verb"></span> <b data-draw="leaderpts"></b>. <span data-draw="lede-rest"></span></p>
     </div>
-    <div class="lg-crowd" aria-hidden="true"></div>
     <div class="lg-boards" data-draw="hoardings"></div>
     <div class="lg-tiles">
       <section class="lg-tile lg-tile-pitch" id="standings">
@@ -68,9 +67,17 @@
     <div class="lg-weeks" data-draw="week-strip"></div>
   </div>
 
-  <p class="lg-note lg-bar-note">Drag across the gameweeks and the whole page recalculates. The color under each week shows who won it.</p>
+  <p class="lg-note lg-bar-note" data-tab="home">Drag across the gameweeks and the whole page recalculates. The color under each week shows who won it.</p>
 
-  <section class="lg-section" id="duel">
+  <div class="lg-subnav" hidden>
+    <div class="lg-subset" data-for="weeks" hidden><h2 class="lg-subname">Weeks</h2><div class="lg-subtabs" role="group" aria-label="Weeks"><button type="button" data-to="weeks/inside">Inside the week</button><button type="button" data-to="weeks/race">The race</button><button type="button" data-to="weeks/captains">Captains</button><i class="lg-mark" aria-hidden="true"></i></div></div>
+    <div class="lg-subset" data-for="squads" hidden><h2 class="lg-subname">Squads</h2><div class="lg-subtabs" role="group" aria-label="Squads"><button type="button" data-to="squads/heroes">Heroes and passengers</button><button type="button" data-to="squads/positions">By position</button><button type="button" data-to="squads/ownership">Ownership</button><i class="lg-mark" aria-hidden="true"></i></div></div>
+    <div class="lg-subset" data-for="players" hidden><h2 class="lg-subname">Players</h2><div class="lg-subtabs" role="group" aria-label="Players"><button type="button" data-to="players/follow">Follow a player</button><button type="button" data-to="players/compare">Compare</button><button type="button" data-to="players/like-for-like">Like for like</button><i class="lg-mark" aria-hidden="true"></i></div></div>
+    <div class="lg-subset" data-for="transfers" hidden><h2 class="lg-subname">Transfers</h2><div class="lg-subtabs" role="group" aria-label="Transfers"><button type="button" data-to="transfers/ideas">Ideas</button><button type="button" data-to="transfers/moves">Moves made</button><button type="button" data-to="transfers/chips">Chips</button><i class="lg-mark" aria-hidden="true"></i></div></div>
+    <div class="lg-subset" data-for="extras" hidden><h2 class="lg-subname">Extras</h2><div class="lg-subtabs" role="group" aria-label="Extras"><button type="button" data-to="extras/what-if">What if</button><button type="button" data-to="extras/records">Bragging rights</button><i class="lg-mark" aria-hidden="true"></i></div></div>
+  </div>
+
+  <section class="lg-section" data-tab="home" data-sub="overview" data-name="Overview" id="duel">
     <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4c0 3 1 5 3.5 5M17 5h3c0 3-1 5-3.5 5M12 14v3M8 20h8M10 17h4"/></svg></span><h2 class="lg-h">Who won each week</h2></div>
     <div class="lg-tools">
       <span class="lg-seg" role="group" aria-label="Who to compare">
@@ -83,8 +90,8 @@
     <div class="lg-panel" data-draw="duel-panel"></div>
   </section>
 
-  <section class="lg-section" id="team">
-    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M3 9h3v6H3M21 9h-3v6h3"/><circle cx="12" cy="12" r="2.4"/></svg></span><h2 class="lg-h">Inside the week</h2></div>
+  <section class="lg-section" data-tab="weeks" data-sub="inside" data-name="Inside the week" hidden id="team">
+    <h3 class="lg-sr">Inside the week</h3>
     <div class="lg-tools">
       <span class="lg-step">
         <button type="button" data-step="-1" aria-label="Previous gameweek">&lsaquo;</button>
@@ -108,8 +115,8 @@
     <div class="lg-squads" data-draw="week-stars"></div>
   </section>
 
-  <section class="lg-section" id="race">
-    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><path d="M7 15l4-5 3 3 5-7"/><path d="M15 6h4v4"/></svg></span><h2 class="lg-h">The race</h2></div>
+  <section class="lg-section" data-tab="weeks" data-sub="race" data-name="The race" hidden id="race">
+    <h3 class="lg-sr">The race</h3>
     <div class="lg-tools">
       <span class="lg-seg" role="group" aria-label="What the chart shows">
         <button type="button" data-view="race=gap">Behind the leader</button>
@@ -125,57 +132,14 @@
     </div>
   </section>
 
-  <section class="lg-section" id="player">
-    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3L4 5.5 2.5 10l3 1V21h13V11l3-1L20 5.5 15 3a3 3 0 0 1-6 0z"/></svg></span><h2 class="lg-h">Follow a player</h2></div>
-    <p class="lg-note">Everyone with at least one start this season, highest scorer first.</p>
-    <div class="lg-tools">
-      <span class="lg-seg" role="group" aria-label="Position"><button type="button" data-view="ppos=ALL">All</button><button type="button" data-view="ppos=GK">GK</button><button type="button" data-view="ppos=DEF">DEF</button><button type="button" data-view="ppos=MID">MID</button><button type="button" data-view="ppos=FWD">FWD</button></span>
-      <select class="dash-select" data-draw="player-club" aria-label="Club"></select>
-      <select class="dash-select" data-draw="player-who" aria-label="Owned by"></select>
-      <input class="dash-select lg-find" data-find type="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off">
-      <select class="dash-select lg-pick" data-draw="player-pick" aria-label="Player"></select>
-    </div>
-    <div class="lg-panel" data-draw="player-panel"></div>
-    <h3 class="lg-h3" id="compare">Compare players</h3>
-    <p class="lg-note">Up to four at a time. Lines wear club colors, and teammates get different kinds of line.</p>
-    <div class="lg-tools">
-      <span class="lg-seg" role="group" aria-label="Position"><button type="button" data-view="cpos=ALL">All</button><button type="button" data-view="cpos=GK">GK</button><button type="button" data-view="cpos=DEF">DEF</button><button type="button" data-view="cpos=MID">MID</button><button type="button" data-view="cpos=FWD">FWD</button></span>
-      <select class="dash-select" data-draw="comp-club" aria-label="Club"></select>
-      <select class="dash-select" data-draw="comp-who" aria-label="Owned by"></select>
-      <input class="dash-select lg-find" data-add type="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off">
-      <select class="dash-select lg-pick" data-draw="comp-pick" aria-label="Add a player to compare"></select>
-    </div>
-    <div class="lg-cmps" data-draw="comp-names"></div>
-    <div class="lg-tools"><select class="dash-select" data-draw="comp-look" aria-label="What to compare"></select>
-      <span class="lg-seg" role="group" aria-label="How to show it" data-draw="comp-mode"><button type="button" data-view="mode=avg">Recent average</button><button type="button" data-view="mode=week">Each week</button><button type="button" data-view="mode=sum">Added up</button></span></div>
-    <div class="lg-panel" data-draw="comp-chart"></div>
-    <div class="lg-tools"><span class="lg-seg" role="group" aria-label="Totals or per match"><button type="button" data-view="per=total">Totals</button><button type="button" data-view="per=match">Per match</button></span></div>
-    <div class="lg-panel lg-scroll" data-draw="comp-table"></div>
-    <h3 class="lg-h3" id="peers">Like for like</h3>
-    <p class="lg-note">Each player in the squad against others in his position at a similar price. His place is shown on total points, form and expected points in the coming fixtures. Pick a player to see who else that money buys.</p>
-    <div class="lg-tools">
-      <span class="lg-seg" role="group" aria-label="Whose squad"><button type="button" data-view="peer=Arsh">Arsh</button><button type="button" data-view="peer=Raghav">Raghav</button><button type="button" data-view="peer=Mohit">Mohit</button></span>
-      <span class="lg-tool-n">Price within</span><span class="lg-seg" role="group" aria-label="Price range"><button type="button" data-view="room=0.3">&pound;0.3m</button><button type="button" data-view="room=0.5">&pound;0.5m</button><button type="button" data-view="room=1">&pound;1.0m</button></span>
-      <span class="lg-tool-n">Rank by</span><span class="lg-seg" role="group" aria-label="Rank by"><button type="button" data-view="rank=season">Total points</button><button type="button" data-view="rank=last">Form</button><button type="button" data-view="rank=next1">Next match</button><button type="button" data-view="rank=next3">Next three</button><button type="button" data-view="rank=next">Next five</button></span>
-    </div>
-    <p class="lg-verdict" data-draw="peer-line"></p>
-    <div class="lg-panel" data-draw="peer-squad"></div>
-    <div class="lg-tools"><span class="lg-seg" role="group" aria-label="What the table shows"><button type="button" data-view="view=stats">How they are doing</button><button type="button" data-view="view=ahead">Coming fixtures</button></span></div>
-    <div class="lg-panel" id="peer-detail" data-draw="peer-table"></div>
-    <h3 class="lg-h3" id="ideas">Transfer ideas</h3>
-    <p class="lg-note">Who to sell and who to buy, judged by what the swap adds to the team&rsquo;s best eleven. Injured and suspended players are never suggested.</p>
-    <div class="lg-tools">
-      <span class="lg-seg" role="group" aria-label="Whose squad"><button type="button" data-view="peer=Arsh">Arsh</button><button type="button" data-view="peer=Raghav">Raghav</button><button type="button" data-view="peer=Mohit">Mohit</button></span>
-      <span class="lg-tool-n">Transfers</span><span class="lg-seg" role="group" aria-label="How many transfers"><button type="button" data-view="moves=1">One</button><button type="button" data-view="moves=2">Two</button><button type="button" data-view="moves=3">Three</button></span>
-      <span class="lg-tool-n">Best for</span><span class="lg-seg" role="group" aria-label="How far ahead"><button type="button" data-view="span=1">Next match</button><button type="button" data-view="span=3">Next three</button><button type="button" data-view="span=5">Next five</button></span>
-    </div>
-    <p class="lg-verdict" data-draw="idea-line"></p>
-    <p class="lg-note" data-draw="idea-note"></p>
-    <div class="lg-ideas" data-draw="idea-cards"></div>
+  <section class="lg-section" data-tab="weeks" data-sub="captains" data-name="Captains" hidden id="captain">
+    <h3 class="lg-sr">The armband</h3>
+    <p class="lg-note">Solid bars are what the captain scored. The pale bar behind is the best score any starter managed that week, so the gap is what was left behind.</p>
+    <div class="lg-squads" data-draw="captain-cards"></div>
   </section>
 
-  <section class="lg-section" id="board">
-    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.500 4.100 1.200 6L12 16.400 6.700 19.400l1.200-6L3.400 9.300l6-.7z"/></svg></span><h2 class="lg-h">Heroes and passengers</h2></div>
+  <section class="lg-section" data-tab="squads" data-sub="heroes" data-name="Heroes and passengers" hidden id="board">
+    <h3 class="lg-sr">Heroes and passengers</h3>
     <div class="lg-tools">
       <span class="lg-seg" role="group" aria-label="Ranking">
         <button type="button" data-param="board=points">Most points</button>
@@ -196,16 +160,16 @@
     <div class="lg-squads" data-draw="board-cards"></div>
   </section>
 
-  <section class="lg-section" id="positions">
-    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="8.500" cy="19" r="2"/><circle cx="15.500" cy="19" r="2"/></svg></span><h2 class="lg-h">Points by position</h2></div>
+  <section class="lg-section" data-tab="squads" data-sub="positions" data-name="By position" hidden id="positions">
+    <h3 class="lg-sr">Points by position</h3>
     <p class="lg-note">The armband is the extra captain score, and is not counted again in the positions.</p>
     <div class="lg-panel"><div class="lg-chart" style="min-height:220px" data-draw="pos-chart"></div></div>
   </section>
 
-  <section class="lg-section" id="crowd">
-    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6"/><circle cx="17" cy="9" r="2.400"/><path d="M17 14c2.600 0 4 1.600 4 4.500"/></svg></span><h2 class="lg-h">Us against the crowd</h2></div>
+  <section class="lg-section" data-tab="squads" data-sub="ownership" data-name="Ownership" hidden id="crowd">
+    <h3 class="lg-sr">Us against the crowd</h3>
     <p class="lg-note">Ownership is the share of all FPL managers who had the player that week. A differential is a starter few others had.</p>
-    <div class="lg-tools"><span class="lg-tool-n">A differential is</span><span class="lg-seg" role="group" aria-label="What counts as a differential"><button type="button" data-param="rare=5">Under 5%</button><button type="button" data-param="rare=10">Under 10%</button><button type="button" data-param="rare=20">Under 20%</button></span></div>
+    <div class="lg-tools"><span class="lg-pair"><span class="lg-tool-n">A differential is</span><span class="lg-seg" role="group" aria-label="What counts as a differential"><button type="button" data-param="rare=5">Under 5%</button><button type="button" data-param="rare=10">Under 10%</button><button type="button" data-param="rare=20">Under 20%</button></span></span></div>
     <p class="lg-verdict" data-draw="own-line"></p>
     <div class="lg-squads" data-draw="own-totals"></div>
     <h3 class="lg-h3">Where the points came from</h3>
@@ -220,8 +184,66 @@
     <div class="lg-squads" data-draw="own-cards"></div>
   </section>
 
-  <section class="lg-section" id="sold">
-    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg></span><h2 class="lg-h">Transfer market</h2></div>
+  <section class="lg-section" data-tab="players" data-sub="follow" data-name="Follow a player" hidden id="player">
+    <h3 class="lg-sr">Follow a player</h3>
+    <p class="lg-note">Everyone with at least one start this season, highest scorer first.</p>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="Position"><button type="button" data-view="ppos=ALL">All</button><button type="button" data-view="ppos=GK">GK</button><button type="button" data-view="ppos=DEF">DEF</button><button type="button" data-view="ppos=MID">MID</button><button type="button" data-view="ppos=FWD">FWD</button></span>
+      <select class="dash-select" data-draw="player-club" aria-label="Club"></select>
+      <select class="dash-select" data-draw="player-who" aria-label="Owned by"></select>
+      <input class="dash-select lg-find" data-find type="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off">
+      <select class="dash-select lg-pick" data-draw="player-pick" aria-label="Player"></select>
+    </div>
+    <div class="lg-panel" data-draw="player-panel"></div>
+  </section>
+
+  <section class="lg-section" data-tab="players" data-sub="compare" data-name="Compare" hidden id="compare">
+    <h3 class="lg-sr">Compare</h3>
+    <p class="lg-note">Up to four at a time. Lines wear club colors, and teammates get different kinds of line.</p>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="Position"><button type="button" data-view="cpos=ALL">All</button><button type="button" data-view="cpos=GK">GK</button><button type="button" data-view="cpos=DEF">DEF</button><button type="button" data-view="cpos=MID">MID</button><button type="button" data-view="cpos=FWD">FWD</button></span>
+      <select class="dash-select" data-draw="comp-club" aria-label="Club"></select>
+      <select class="dash-select" data-draw="comp-who" aria-label="Owned by"></select>
+      <input class="dash-select lg-find" data-add type="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off">
+      <select class="dash-select lg-pick" data-draw="comp-pick" aria-label="Add a player to compare"></select>
+    </div>
+    <div class="lg-cmps" data-draw="comp-names"></div>
+    <div class="lg-tools"><select class="dash-select" data-draw="comp-look" aria-label="What to compare"></select>
+      <span class="lg-seg" role="group" aria-label="How to show it" data-draw="comp-mode"><button type="button" data-view="mode=avg">Recent average</button><button type="button" data-view="mode=week">Each week</button><button type="button" data-view="mode=sum">Added up</button></span></div>
+    <div class="lg-panel" data-draw="comp-chart"></div>
+    <div class="lg-tools"><span class="lg-seg" role="group" aria-label="Totals or per match"><button type="button" data-view="per=total">Totals</button><button type="button" data-view="per=match">Per match</button></span></div>
+    <div class="lg-panel lg-scroll" data-draw="comp-table"></div>
+  </section>
+
+  <section class="lg-section" data-tab="players" data-sub="like-for-like" data-name="Like for like" hidden id="peers">
+    <h3 class="lg-sr">Like for like</h3>
+    <p class="lg-note">Each player in the squad against others in his position at a similar price. His place is shown on total points, form and expected points, above his next five opponents (H is home, A is away, and a stronger tint means more expected points). A colored letter shows who else in the league has him. Pick a player to see who else that money buys.</p>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="Whose squad"><button type="button" data-view="peer=Arsh">Arsh</button><button type="button" data-view="peer=Raghav">Raghav</button><button type="button" data-view="peer=Mohit">Mohit</button></span>
+      <span class="lg-pair"><span class="lg-tool-n">Price within</span><span class="lg-seg" role="group" aria-label="Price range"><button type="button" data-view="room=0.3">&pound;0.3m</button><button type="button" data-view="room=0.5">&pound;0.5m</button><button type="button" data-view="room=1">&pound;1.0m</button></span></span>
+      <span class="lg-pair"><span class="lg-tool-n">Rank by</span><span class="lg-seg" role="group" aria-label="Rank by"><button type="button" data-view="rank=season">Total points</button><button type="button" data-view="rank=last">Form</button><button type="button" data-view="rank=next1">Next match</button><button type="button" data-view="rank=next3">Next three</button><button type="button" data-view="rank=next">Next five</button></span></span>
+    </div>
+    <p class="lg-verdict" data-draw="peer-line"></p>
+    <div class="lg-panel" data-draw="peer-squad"></div>
+    <div class="lg-tools"><span class="lg-seg" role="group" aria-label="What the table shows"><button type="button" data-view="view=stats">How they are doing</button><button type="button" data-view="view=ahead">Coming fixtures</button></span></div>
+    <div class="lg-panel" id="peer-detail" data-draw="peer-table"></div>
+  </section>
+
+  <section class="lg-section" data-tab="transfers" data-sub="ideas" data-name="Ideas" hidden id="ideas">
+    <h3 class="lg-sr">Ideas</h3>
+    <p class="lg-note">Who to sell and who to buy, judged by what the swap adds to the team&rsquo;s best eleven. Injured and suspended players are never suggested.</p>
+    <div class="lg-tools">
+      <span class="lg-seg" role="group" aria-label="Whose squad"><button type="button" data-view="peer=Arsh">Arsh</button><button type="button" data-view="peer=Raghav">Raghav</button><button type="button" data-view="peer=Mohit">Mohit</button></span>
+      <span class="lg-pair"><span class="lg-tool-n">Transfers</span><span class="lg-seg" role="group" aria-label="How many transfers"><button type="button" data-view="moves=1">One</button><button type="button" data-view="moves=2">Two</button><button type="button" data-view="moves=3">Three</button></span></span>
+      <span class="lg-pair"><span class="lg-tool-n">Best for</span><span class="lg-seg" role="group" aria-label="How far ahead"><button type="button" data-view="span=1">Next match</button><button type="button" data-view="span=3">Next three</button><button type="button" data-view="span=5">Next five</button></span></span>
+    </div>
+    <p class="lg-verdict" data-draw="idea-line"></p>
+    <p class="lg-note" data-draw="idea-note"></p>
+    <div class="lg-ideas" data-draw="idea-cards"></div>
+  </section>
+
+  <section class="lg-section" data-tab="transfers" data-sub="moves" data-name="Moves made" hidden id="sold">
+    <h3 class="lg-sr">Transfer market</h3>
     <h3 class="lg-h3" id="howmany">Transfers each gameweek</h3>
     <div class="lg-panel" data-draw="move-count"></div>
     <h3 class="lg-h3">How they turned out</h3>
@@ -284,21 +306,15 @@
     </div>
   </section>
 
-  <section class="lg-section" id="chips">
-    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><h2 class="lg-h">The chips</h2></div>
+  <section class="lg-section" data-tab="transfers" data-sub="chips" data-name="Chips" hidden id="chips">
+    <h3 class="lg-sr">The chips</h3>
     <p class="lg-note">Points each chip added, for the whole season whichever weeks are chosen. Click one to open that week.</p>
     <p class="lg-verdict" data-draw="chip-line"></p>
     <div class="lg-squads" data-draw="chip-cards"></div>
   </section>
 
-  <section class="lg-section" id="captain">
-    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l14-2v14L5 20z"/><path d="M14 9.500a3 3 0 1 0 0 5"/></svg></span><h2 class="lg-h">The armband</h2></div>
-    <p class="lg-note">Solid bars are what the captain scored. The pale bar behind is the best score any starter managed that week, so the gap is what was left behind.</p>
-    <div class="lg-squads" data-draw="captain-cards"></div>
-  </section>
-
-  <section class="lg-section" id="whatif">
-    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.200" fill="currentColor"/><circle cx="15" cy="12" r="2.200" fill="currentColor"/><circle cx="7" cy="18" r="2.200" fill="currentColor"/></svg></span><h2 class="lg-h">What if</h2></div>
+  <section class="lg-section" data-tab="extras" data-sub="what-if" data-name="What if" hidden id="whatif">
+    <h3 class="lg-sr">What if</h3>
     <p class="lg-note">Rewrite the rules and see who would be winning.</p>
     <div class="lg-panel">
       <div class="lg-ifs">
@@ -314,8 +330,8 @@
     </div>
   </section>
 
-  <section class="lg-section" id="records">
-    <div class="lg-title"><span class="lg-ico"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="5"/><path d="M8.500 11L5 3h5l2 5 2-5h5l-3.500 8"/></svg></span><h2 class="lg-h">Bragging rights</h2></div>
+  <section class="lg-section" data-tab="extras" data-sub="records" data-name="Bragging rights" hidden id="records">
+    <h3 class="lg-sr">Bragging rights</h3>
     <p class="lg-note">The best of the three on each line is marked with a shirt.</p>
     <div class="lg-panel lg-scroll">
       <table class="lg-t lg-rec">

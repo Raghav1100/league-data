@@ -15,6 +15,7 @@ window.dash = (() => {
     if (how) drawn[name] = how;
     const d = drawn[name];
     document.querySelectorAll(`[data-draw="${name}"]`).forEach((el) => {
+      if (el.closest('[data-tab][hidden]')) return; // drawn when its tab is opened
       if (!d.mount) return d(el);
       if (!kept.has(el)) kept.set(el, d.mount(el)); else d.update(el, kept.get(el));
     });
@@ -602,7 +603,7 @@ window.dash = (() => {
   }));
   each('#dash-root [data-select]', (s) => s.addEventListener('change', () => dash.setParams({ [s.dataset.select]: s.value })));
   each('#dash-root [data-view]', (b) => b.addEventListener('click', () => {
-    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else if (k === 'view') dash.draw('peer-table'); else if (k === 'moves' || k === 'span') drawIdeas(); else if (k === 'peer' || k === 'room' || k === 'rank') { if (k === 'peer') { V.mate = ''; try { localStorage.setItem(TEAMKEY, v); } catch { /* lasts for this visit only */ } } drawPeers(); } else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', mode: 'comp-chart', per: 'comp-table', cpos: 'comp-pick' }[k]);
+    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else if (k === 'view') dash.draw('peer-table'); else if (k === 'moves' || k === 'span') drawIdeas(); else if (k === 'peer' || k === 'room' || k === 'rank') { if (k === 'rank') { V.view = v.startsWith('next') ? 'ahead' : 'stats'; sync(); } if (k === 'peer') { V.mate = ''; try { localStorage.setItem(TEAMKEY, v); } catch { /* lasts for this visit only */ } } drawPeers(); } else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', mode: 'comp-chart', per: 'comp-table', cpos: 'comp-pick' }[k]);
   }));
   const drawTeam = () => { sync(); ['team-week', 'week-line', 'team-pitch', 'week-why', 'week-stars'].forEach((n) => dash.draw(n)); };
   const stop = () => { clearInterval(V.timer); V.timer = null; };
@@ -615,7 +616,39 @@ window.dash = (() => {
   }));
   dash.onData(sync);
 
-  const go = (id) => each('#' + id, (n) => n.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: no-preference)').matches ? 'smooth' : 'auto', block: 'start' }));
+  const calm = () => !matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  // ---- tabs. Each view has its own address, such as #players/compare, so it can be shared and the back button works.
+  const VIEWS = [...document.querySelectorAll('#dash-root section[data-tab]')], ALL = [...document.querySelectorAll('#dash-root [data-tab]')];
+  const seen = {}; let nowAt = '';
+  const slide = () => each('#dash-root .lg-mark', (m) => { const on = m.parentNode.querySelector('[aria-current="true"]'); if (!on || !on.offsetWidth) return; m.style.width = on.offsetWidth + 'px'; m.style.transform = `translateX(${on.offsetLeft}px)`; m.style.height = on.offsetHeight + 'px'; m.style.top = on.offsetTop + 'px'; });
+  function open(tab, sub, how = {}) {
+    const view = VIEWS.find((n) => n.dataset.tab === tab && n.dataset.sub === (sub || seen[tab])) || VIEWS.find((n) => n.dataset.tab === tab) || VIEWS[0], at = `${view.dataset.tab}/${view.dataset.sub}`;
+    tab = view.dataset.tab; seen[tab] = view.dataset.sub;
+    if (at !== nowAt) {
+      const first = !nowAt; nowAt = at; stop();
+      for (const n of ALL) n.hidden = n.tagName === 'SECTION' ? n !== view : n.dataset.tab !== tab;
+      each('#dash-root .lg-wrap', (n) => n.classList.toggle('at-home', tab === 'home'));
+      each('#dash-root .lg-subnav', (n) => { n.hidden = tab === 'home'; }); each('#dash-root .lg-subset', (n) => { n.hidden = n.dataset.for !== tab; });
+      each('#dash-root .lg-tabs [data-to], #dash-root .lg-subtabs [data-to]', (b) => b.setAttribute('aria-current', String(b.dataset.to === tab || b.dataset.to === at)));
+      each('#dash-root .lg-subset:not([hidden]) [aria-current="true"]', (b) => { const box = b.parentNode; box.scrollLeft = b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2; });
+      document.title = tab === 'home' ? 'Pending Moderation' : `${view.dataset.name}, Pending Moderation`;
+      sync(); const names = new Set(); for (const n of ALL) if (!n.hidden) for (const el of n.querySelectorAll('[data-draw]')) names.add(el.dataset.draw); names.forEach((n) => dash.draw(n));
+      slide();
+      if (how.push !== false) history[first ? 'replaceState' : 'pushState'](null, '', tab === 'home' ? location.pathname + location.search : '#' + at);
+      if (!how.to) scrollTo(0, how.y || 0);
+      if (!first && !calm()) {
+        view.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' });
+        view.classList.add('entering'); setTimeout(() => view.classList.remove('entering'), 800);
+      }
+    }
+    if (how.to) how.to.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
+  }
+  // Go to a part of the page by its id, opening the right tab first.
+  const go = (id) => { const n = document.getElementById(id), v = n.closest('section[data-tab]'); open(v.dataset.tab, v.dataset.sub, { to: n === v ? null : n }); if (n === v) scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); };
+  each('#dash-root [data-to]', (b) => b.addEventListener('click', () => { const [t, u] = b.dataset.to.split('/'); open(t, u); }));
+  const fromAddress = () => { const [t, u] = location.hash.slice(1).split('/'); return [t || 'home', u]; };
+  addEventListener('popstate', () => open(...fromAddress(), { push: false }));
+  addEventListener('resize', slide); if (document.fonts) document.fonts.ready.then(slide);
   function openPlayer(name) { V.player = name; if (!pool().includes(name)) { V.ppos = V.pclub = V.pwho = 'ALL'; V.pname = ''; each('#dash-root [data-find]', (n) => { n.value = ''; }); sync(); dash.draw('player-club'); dash.draw('player-who'); } dash.draw('player-pick'); dash.draw('player-panel'); go('player'); }
   function openWeek(gw) { stop(); V.week = gw; V.who = 'all'; drawTeam(); go('team'); }
   // Any player's picture or name opens his season.
@@ -700,19 +733,6 @@ window.dash = (() => {
   dash.onData(wear);
 
   // ---- top bar: section tabs and the next deadline --------------------------------
-  each('#dash-root [data-go]', (b) => b.addEventListener('click', () => { go(b.dataset.go); setTimeout(() => here(b.dataset.go), 900); }));
-  // Light up the tab for the section being read.
-  const TABS = [...document.querySelectorAll('#dash-root .lg-tabs [data-go]')], NEAR = { positions: 'board' };
-  const here = (id) => TABS.forEach((b) => {
-    const on = b.dataset.go === (NEAR[id] || id), was = b.getAttribute('aria-current') === 'true';
-    b.setAttribute('aria-current', String(on));
-    if (on && !was) { const box = b.parentNode; box.scrollTo({ left: b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); }
-  });
-  const spy = new IntersectionObserver((list) => { for (const e of list) if (e.isIntersecting) here(e.target.id); }, { root: document, rootMargin: '-140px 0px -65% 0px' });
-  each('#dash-root .lg-hero, #dash-root .lg-wrap > .lg-section', (n) => spy.observe(n));
-  // The last section can't scroll up to the line, so the foot of the page counts as it.
-  const foot = new IntersectionObserver((list) => { for (const e of list) if (e.isIntersecting) here('records'); }, { root: document });
-  each('#dash-root #notes', (n) => foot.observe(n));
   // The next deadline still to come.
   const NEXT = INFO.events.map((e) => ({ id: e.id, at: Date.parse(e.deadline) })).find((e) => e.at > Date.now());
   const DEADLINE = NEXT ? NEXT.at : 0;
@@ -1108,6 +1128,15 @@ window.dash = (() => {
     sel.disabled = !names.length; if (names.length) sel.value = V.player;
     sel.onchange = () => { V.player = sel.value; dash.draw('player-panel'); };
   });
+  // A Free Hit team goes back after its week, so show the one it borrowed from.
+  const squadNow = (m) => { const w = rows('weeks').find((r) => r.manager === m && +r.gw === LAST), g = w && w.chip === 'freehit' && LAST > 1 ? LAST - 1 : LAST; return rows('picks').filter((r) => r.manager === m && +r.gw === g).sort((a, b) => a.slot - b.slot); };
+  // Small letters for the managers who have a player right now, leaving out the one being looked at.
+  const holders = {}; for (const m of ORDER) for (const r of squadNow(m)) (holders[r.player] ||= []).push(m);
+  function others(name, but) { const who = (holders[name] || []).filter((m) => m !== but); if (!who.length) return null;
+    return h('span', 'lg-has', ...who.map((m) => { const b = h('i', '', m[0]); paint(b, m); b.title = `${m} has him`; b.setAttribute('aria-label', `${m} has him`); return b; })); }
+  // His next five opponents in one short row. Capital H or A is home or away; a stronger tint means more expected points.
+  const mini = (r) => h('span', 'lg-minis', ...r.next.map((n) => { const c = h('span', 'lg-minif', n.vs.length ? n.vs.map(([o]) => o).join('/') : '\u2013', h('i', '', n.vs.length ? n.vs.map(([, at]) => (at ? 'H' : 'A')).join('/') : '')); c.title = `Gameweek ${n.gw}: ${n.vs.length ? n.vs.map(([o, at]) => `${o} ${at ? 'at home' : 'away'}`).join(', ') : 'no match'}, ${num(n.xp, 1)} expected points`;
+    c.style.setProperty('--heat', Math.round(Math.max(0, Math.min(1, (n.xp - 1.5) / 5)) * 80) + '%'); return c; }));
   // ---- comparing players -------------------------------------------------------------------------------------
   const ABOUT = new Map(LIST.map((r) => [r.player, r]));
   V.comp = [LIST.find((r) => r.player === 'Haaland') || d3.greatest(LIST, (r) => r.total)].map((r) => [r.player, d3.greatest(LIST.filter((q) => q.pos === r.pos && q !== r), (q) => q.total).player]).flat();
@@ -1194,7 +1223,7 @@ window.dash = (() => {
     el.replaceChildren(...V.comp.map((name, i) => {
       const r = ABOUT.get(name), x = h('button', 'lg-x', '\u00D7'); x.type = 'button'; x.setAttribute('aria-label', `Remove ${name}`); x.disabled = V.comp.length < 2;
       x.addEventListener('click', () => { V.comp = V.comp.filter((n) => n !== name); drawComp(); dash.draw('player-panel'); });
-      const f = form(name), c = h('div', 'lg-cmp', plink(name, face(name, 58)), h('div', '', h('div', 'lg-name', badge(r.club, 18), h('span', '', name)), formTag(f), sample(i), f.known ? h('div', 'lg-meta', `${num(f.now, 1)} a match in his last five, ${num(f.was, 1)} before. ${f.hint}`) : null, r.news ? h('div', 'lg-meta lg-news', r.news) : null), x);
+      const f = form(name), c = h('div', 'lg-cmp', plink(name, face(name, 58)), h('div', '', h('div', 'lg-name', badge(r.club, 18), h('span', '', name), others(name)), formTag(f), sample(i), f.known ? h('div', 'lg-meta', `${num(f.now, 1)} a match in his last five, ${num(f.was, 1)} before. ${f.hint}`) : null, r.news ? h('div', 'lg-meta lg-news', r.news) : null), x);
       c.style.setProperty('--line', lineColor(i)); return c;
     }));
   });
@@ -1284,8 +1313,6 @@ window.dash = (() => {
   const TEAMKEY = 'pending-moderation-team';
   try { if (ORDER.includes(localStorage.getItem(TEAMKEY))) V.peer = localStorage.getItem(TEAMKEY); } catch { /* storage can be off */ }
   sync();
-  // A Free Hit team goes back after its week, so show the one it borrowed from.
-  const squadNow = (m) => { const w = rows('weeks').find((r) => r.manager === m && +r.gw === LAST), g = w && w.chip === 'freehit' && LAST > 1 ? LAST - 1 : LAST; return rows('picks').filter((r) => r.manager === m && +r.gw === g).sort((a, b) => a.slot - b.slot); };
   const slice = (a) => a.slice(P().from - 1, P().to), xpAll = (r) => d3.sum(r.next, (n) => n.xp);
   const soon = (n) => (r) => d3.sum(r.next.slice(0, n), (q) => q.xp);
   // Short name, what it measures, how to work it out, decimals.
@@ -1322,8 +1349,8 @@ window.dash = (() => {
       const row = h('div', 'lg-mates');
       for (const r of sq.filter((q) => q.pos === pos)) {
         const q = peers(r.player), n = q.list.length;
-        const b = h('button', 'lg-mate ' + (q.wide ? '' : tierOf(q.place, n)), face(r.player, 44), h('span', 'lg-mate-t', h('span', 'lg-name', badge(r.club, 16), h('span', '', r.player)), h('span', 'lg-meta', q.wide ? `${pounds(q.me.price)}, no one close in price` : `${pounds(q.me.price)}, against ${n - 1} others`)), h('b', 'lg-num1', num(by(q.me), dp)),
-          h('span', 'lg-trio', ...trio().map((k) => { const at = q.placeBy(k); return h('span', k === V.rank ? 'on' : '', RANK[k][0], h('b', q.wide ? '' : tierOf(at, n), q.wide ? num(RANK[k][2](q.me), RANK[k][3]) : nth(at))); })));
+        const b = h('button', 'lg-mate ' + (q.wide ? '' : tierOf(q.place, n)), face(r.player, 44), h('span', 'lg-mate-t', h('span', 'lg-name', badge(r.club, 16), h('span', '', r.player), others(r.player, V.peer)), h('span', 'lg-meta', q.wide ? `${pounds(q.me.price)}, no one close in price` : `${pounds(q.me.price)}, against ${n - 1} others`)), h('b', 'lg-num1', num(by(q.me), dp)),
+          h('span', 'lg-trio', ...trio().map((k) => { const at = q.placeBy(k); return h('span', k === V.rank ? 'on' : '', RANK[k][0], h('b', q.wide ? '' : tierOf(at, n), q.wide ? num(RANK[k][2](q.me), RANK[k][3]) : nth(at))); })), q.me.next.length ? mini(q.me) : null);
         b.type = 'button'; press(b, r.player === V.mate); b.addEventListener('click', () => { V.mate = r.player; V.whole = false; dash.draw('peer-squad'); dash.draw('peer-table'); if (innerWidth < 700) go('peer-detail'); }); row.append(b);
       }
       el.append(h('p', 'lg-why-h', title), row);
@@ -1337,7 +1364,7 @@ window.dash = (() => {
         DEF: [['Clean sheets', (r) => d3.sum(slice(r.cs)), String, 1], ['Def. contributions a match', each5('dc'), (v) => num(v, 1), 1], ['xG + xA a match', each5('xgi'), (v) => num(v, 2), 1]],
         MID: [['Goals + assists', (r) => d3.sum(slice(r.ga)), String, 1], ['xG + xA a match', each5('xgi'), (v) => num(v, 2), 1], ['Def. contributions a match', each5('dc'), (v) => num(v, 1), 1]],
         FWD: [['Goals + assists', (r) => d3.sum(slice(r.ga)), String, 1], ['xG + xA a match', each5('xgi'), (v) => num(v, 2), 1]] }[me.pos],
-      ...(me.next.length ? [['Next five expected', xpAll, (v) => num(v, 1), 1]] : []), ['Owned by', (r) => r.owned[p.to - 1], share, 0]];
+      ...(me.next.length ? [['Next five opponents', mini], ['Next five expected', xpAll, (v) => num(v, 1), 1]] : []), ['Owned by', (r) => r.owned[p.to - 1], share, 0]];
     // The same players, seen through their coming opponents.
     if (V.view === 'ahead' && me.next.length) cols.splice(0, cols.length, ['Price', (r) => r.price, (v) => pounds(v), 0], ['Last five weeks', RANK.last[2], String, 1], ['Form', formTag], ['Next three', soon(3), (v) => num(v, 1), 1], ['Next five', xpAll, (v) => num(v, 1), 1],
       ...me.next.map((n, k) => [`GW${n.gw}`, (r) => r.next[k].xp, (v, r) => fixtureCell(r.next[k]), 1]));
@@ -1356,14 +1383,14 @@ window.dash = (() => {
     for (const i of rowsOn) {
       const r = list[i]; if (i > before + 1) { const gap = h('td', 'lg-gap', one(i - before - 1, 'more player')); gap.colSpan = cols.length + 1; body.append(h('tr', '', gap)); } before = i;
       const at = 1 + list.filter((q) => by(q) > by(r) + 1e-9).length;
-      const name = h('th', '', h('div', 'lg-peer-n', h('span', 'lg-place', String(at)), plink(r.player, face(r.player, 36)), h('span', '', h('span', 'lg-name', badge(r.club, 16), h('span', '', r.player)), mine.has(r.player) ? h('span', 'lg-meta', `${V.peer} has him`) : null, r.news ? h('span', 'lg-meta lg-news', r.news) : !mine.has(r.player) && (full.get(r.club) || 0) >= 3 ? h('span', 'lg-meta', `${V.peer} already has three from ${r.club}`) : null)));
-      body.append(h('tr', r === me ? 'me' : '', name, ...cols.map(([, get, show, judge]) => { if (get === formTag) return h('td', '', formTag(form(r.player)));
+      const name = h('th', '', h('div', 'lg-peer-n', h('span', 'lg-place', String(at)), plink(r.player, face(r.player, 36)), h('span', '', h('span', 'lg-name', badge(r.club, 16), h('span', '', r.player), others(r.player, V.peer)), mine.has(r.player) ? h('span', 'lg-meta', `${V.peer} has him`) : null, r.news ? h('span', 'lg-meta lg-news', r.news) : !mine.has(r.player) && (full.get(r.club) || 0) >= 3 ? h('span', 'lg-meta', `${V.peer} already has three from ${r.club}`) : null)));
+      body.append(h('tr', r === me ? 'me' : '', name, ...cols.map(([, get, show, judge]) => { if (get === mini) return h('td', '', mini(r)); if (get === formTag) return h('td', '', formTag(form(r.player)));
         const v = get(r), mv = get(me), d = judge && r !== me ? Math.sign(+(v - mv).toFixed(2)) : 0; return h('td', d > 0 ? 'better' : '', show(v, r)); })));
     }
     if (before < list.length - 1) { const gap = h('td', 'lg-gap', `${one(list.length - 1 - before, 'more player')} below`); gap.colSpan = cols.length + 1; body.append(h('tr', '', gap)); }
     const more = list.length > 12 ? h('button', 'lg-more', V.whole ? 'Show fewer' : `Show all ${list.length}`) : null;
     if (more) { more.type = 'button'; more.addEventListener('click', () => { V.whole = !V.whole; dash.draw('peer-table'); }); }
-    el.append(h('div', 'lg-scroll', table), more || '', h('p', 'lg-note', `Green beats ${me.player}.${V.view === 'ahead' ? ' Each match shows the opponent, home or away, and expected points.' : ''}`));
+    el.append(h('div', 'lg-scroll', table), more || '', h('p', 'lg-note', `${ORDER.filter((m) => m !== V.peer).map((m) => `${m[0]} means ${m} has him`).join(', ')}. Green beats ${me.player}.${V.view === 'ahead' ? ' Each match shows the opponent, home or away, and expected points.' : ''}`));
   });
 
   // ---- transfer ideas ---------------------------------------------------------------------------------------
@@ -1446,7 +1473,7 @@ window.dash = (() => {
     list.forEach((c, i) => {
       const box = h('div', 'lg-idea', h('div', 'lg-idea-h', h('span', 'lg-place', String(i + 1)), h('div', 'lg-idea-g', ...c.gains.map(([k, v]) => h('span', k === weeks ? 'on' : '', SPAN[k], h('b', v - cost > .05 ? 'up' : v - cost < -.05 ? 'down' : '', plus(v - cost)))))));
       for (const t of [...c.set].sort((a, b) => 'GDMF'.indexOf(a.out.pos[0]) - 'GDMF'.indexOf(b.out.pos[0]))) {
-        const side = (r, cls, price, why) => h('div', 'lg-idea-p ' + cls, plink(r.player, face(r.player, 50)), h('div', '', h('div', 'lg-name', badge(r.club, 18), h('span', '', r.player)), h('div', 'lg-meta', `${cls === 'out' ? 'Sell for' : 'Buy for'} ${pounds(price)}`), h('div', 'lg-meta' + (cls === 'out' && r.news ? ' lg-news' : ''), why)), h('b', 'lg-num1', num(d3.sum(r.next.slice(0, weeks), (q) => q.xp), 1)));
+        const side = (r, cls, price, why) => h('div', 'lg-idea-p ' + cls, plink(r.player, face(r.player, 50)), h('div', '', h('div', 'lg-name', badge(r.club, 18), h('span', '', r.player), others(r.player, V.peer)), h('div', 'lg-meta', `${cls === 'out' ? 'Sell for' : 'Buy for'} ${pounds(price)}`), h('div', 'lg-meta' + (cls === 'out' && r.news ? ' lg-news' : ''), why)), h('b', 'lg-num1', num(d3.sum(r.next.slice(0, weeks), (q) => q.xp), 1)));
         box.append(h('div', 'lg-idea-s', side(t.out, 'out', sell.get(t.out.player) / 10, outWhy(t.out)), side(t.in, 'in', t.in.price, reason(t.in, weeks)), h('div', 'lg-idea-f', ...t.in.next.slice(0, Math.max(3, weeks)).map(fixtureCell))));
       }
       const see = h('button', 'lg-more', 'Compare them'); see.type = 'button'; see.addEventListener('click', () => { V.comp = c.set.flatMap((t) => [t.out.player, t.in.player]).slice(0, 4); drawComp(); dash.draw('player-panel'); go('compare'); });
@@ -1866,6 +1893,9 @@ window.dash = (() => {
       t.dataset.key = encodeURIComponent(r.record); el.append(t);
     }
   });
+
+  open(...fromAddress());
+  requestAnimationFrame(() => each('#dash-root', (n) => n.classList.add('ready')));
 }
 
 fetch('league.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(start)
