@@ -441,3 +441,44 @@ svg, img { display: block; vertical-align: middle; } table { border-collapse: co
   .lg-peer-t .lg-minis { width: 190px; }
   .lg-pair { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; } .lg-wrap .lg-ifs .dash-select { flex: none; }
   @media (max-width: 760px) { .lg-minif { min-width: 0; } .lg-mate .lg-minis { gap: 2px; } #dash-root .lg-tabs { gap: 0; } #dash-root .lg-tabs button { padding: 8px 6px 10px; font-size: 17px; } .lg-tabs .lg-mark::after { inset-inline: 6px; } .lg-pair { width: 100%; } }
+
+  /* --- phones and touch ---------------------------------------------------------------
+     Targets follow WCAG 2.2 (24px at the very least) and aim for 44px, the size most phone guides ask for. */
+  .lg-dock, .lg-bar-hint { display: none; } .lg-wrap .lg-bar-open { border: 0; background: none; padding: 0; color: inherit; text-align: left; cursor: default; }
+  .lg-wrap :is(button, select, input) { touch-action: manipulation; } .lg-wrap .lg-weeks, .lg-wrap .lg-wk { touch-action: none; }
+  .more { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), rgba(0,0,0,.25)); mask-image: linear-gradient(90deg, #000 calc(100% - 34px), rgba(0,0,0,.25)); }
+  @media (pointer: coarse) {
+    .lg-wrap :is(.lg-seg button, .lg-subtabs button, .lg-more, .lg-add, .lg-play, .lg-key) { min-height: 40px; } .lg-wrap .lg-seg button { padding-inline: 13px; } .lg-wrap :is(.dash-select, .lg-find) { height: 44px; font-size: 16px; } .lg-wrap .lg-step button { min-width: 44px; height: 44px; } .lg-wrap .lg-x { width: 40px; height: 40px; }
+    .lg-wrap .lg-tri-g { min-height: 32px; font-size: 13px !important; } .lg-wrap .lg-tri-c { height: 42px; line-height: 42px; } .lg-wrap .lg-pip { min-height: 28px; } .lg-foot summary { padding: 12px 0; } .lg-wrap .lg-theme { width: 44px; height: 44px; }
+  }
+  @media (max-width: 760px) {
+    #dash-root { padding: 10px max(12px, env(safe-area-inset-right)) calc(78px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+    #dash-root .lg-tabs { display: none; } #dash-root .lg-wrap .lg-topbar { position: static; height: 58px; flex-wrap: nowrap; padding: 6px 8px 6px 12px; gap: 8px; } #dash-root .lg-deadline { order: 2; margin-left: auto; } #dash-root .lg-wrap .lg-theme { order: 3; } #dash-root .lg-cd-t { font-size: 12px; } #dash-root .lg-cd-t b { font-size: 12.5px; }
+    .lg-dock { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; z-index: 40; inset: auto 0 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: #170a33; box-shadow: 0 -1px 0 rgba(255,255,255,.08), 0 -8px 24px rgba(20,8,45,.22); }
+    .lg-wrap .lg-dock button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; padding: 4px 0; border: 0; border-radius: 10px; background: none; color: #b8abd8; font-size: 12px; font-weight: 500; cursor: pointer; transition: color .16s, background-color .16s; } .lg-wrap .lg-dock button[aria-current="true"] { color: #c8ff4d; background: rgba(255,255,255,.07); } .lg-wrap .lg-dock button:active { background: rgba(255,255,255,.14); }
+    /* gameweek picker: one line until opened */
+    #dash-root .lg-wrap .lg-bar { top: 6px; display: block; padding: 0; margin-top: 10px; z-index: 30; } .lg-bar-top { display: contents; }
+    .lg-wrap .lg-bar-open { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; padding: 0 14px; cursor: pointer; } .lg-bar-hint { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #c8ff4d; font-weight: 600; } .lg-bar-hint::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s; } .unfolded .lg-bar-hint::after { transform: translateY(1px) rotate(225deg); }
+    .lg-bar:not(.unfolded) :is(.lg-seg, .lg-weeks) { display: none; } .lg-bar.unfolded .lg-seg { display: flex; margin: 0 12px 10px; } .lg-bar.unfolded .lg-seg button { flex: 1; padding-inline: 4px; font-size: 13px; }
+    #dash-root .lg-weeks, #dash-root .lg-weeks.many { grid-template-columns: repeat(8, 1fr); gap: 5px; padding: 0 12px 12px; } #dash-root .lg-wk { height: 42px; font-size: 18px !important; }
+    #dash-root .lg-section { margin-top: 14px; } .lg-subnav { margin-top: 14px; padding-bottom: 12px; } .lg-subset { gap: 8px; } .lg-subname { font-size: 30px; min-width: 0; width: 100%; } .lg-subtabs { width: 100%; } .lg-wrap .lg-subtabs button { flex: 1 0 auto; padding: 10px 12px; font-size: 14px; } .lg-section, #peer-detail { scroll-margin-top: 66px; }
+    /* long rows of choices slide instead of wrapping */
+    .lg-section .lg-seg { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .lg-section .lg-seg button { flex: 1 0 auto; white-space: nowrap; font-size: 13.5px; } .lg-section .lg-seg[hidden] { display: none !important; } .lg-section .lg-tools > .lg-seg { width: 100%; } .lg-pair > .lg-seg { flex: 1 1 200px; } .lg-pair { flex-wrap: nowrap; } .lg-pair .lg-tool-n { flex: none; }
+    .lg-note { font-size: 13px; line-height: 1.5; } .lg-meta, .lg-legend, .lg-trio > span, .lg-minif, .lg-facts, .lg-why-h, .lg-trow-v, .lg-tile-note { font-size: 12px; } .lg-minif i, .lg-tag, .lg-has i { font-size: 11px; } .lg-has i { width: 19px; height: 19px; } .lg-man-name { font-size: 11.5px !important; } .lg-cd { font-size: 11.5px; }
+    .lg-verdict { font-size: 22px; line-height: 1.1; } #dash-root .lg-tile { padding: 12px 10px; }
+    .lg-idea-g { gap: 6px 18px; } .lg-mates { gap: 7px; } .lg-wrap .lg-mate { padding: 9px 8px; }
+  }
+  @media (max-width: 350px) { .lg-mates { grid-template-columns: 1fr; } #dash-root .lg-cd-t { display: none; } .lg-wrap .lg-dock button { font-size: 11px; } }
+  @media (max-height: 460px) and (orientation: landscape) { #dash-root .lg-wrap :is(.lg-topbar, .lg-bar) { position: static; } }
+  .lg-wrap .lg-find { font-family: inherit; }
+  @media (max-width: 760px) {
+    #dash-root .lg-cd-t { white-space: nowrap; font-size: 11.5px; } #dash-root .lg-cd-t b { font-size: 12px; }
+    #dash-root .lg-cd { flex-shrink: 0; } #dash-root .lg-topbar { overflow: hidden; }
+    #dash-root .lg-tile .lg-seg { width: 100%; padding: 2px; } #dash-root .lg-tile .lg-seg button { flex: 1 1 0; padding-inline: 2px; white-space: nowrap; font-size: 11.5px; }
+    #dash-root .lg-subtabs button { padding-inline: 8px; font-size: 13.5px; }
+    #dash-root .lg-minif i, #dash-root .lg-tag, #dash-root .lg-has i { font-size: 11.5px; } #dash-root .lg-tri-c { height: 42px; }
+  }
+  .lg-cd-short { display: none; } @media (max-width: 480px) { #dash-root .lg-cd-t .lg-cd-long { display: none; } .lg-cd-short { display: inline; } #dash-root .lg-cd { width: 33px; } }
+  @media (max-width: 480px) { #dash-root .lg-cd { width: 31px; } #dash-root .lg-deadline { gap: 3px; } #dash-root .lg-cd-t { margin-right: 4px; letter-spacing: -.01em; } #dash-root .lg-wrap .lg-topbar { gap: 6px; padding-left: 10px; padding-right: 6px; } #dash-root .lg-wrap .lg-theme { width: 40px; } }
+  @media (max-width: 384px) { #dash-root .lg-cd-t > span { display: none; } }
+  @media (max-width: 350px) { #dash-root .lg-tile :is(.up, .down) { display: none; } #dash-root .lg-dock button span { letter-spacing: -.02em; } }

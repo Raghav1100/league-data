@@ -629,7 +629,7 @@ window.dash = (() => {
       for (const n of ALL) n.hidden = n.tagName === 'SECTION' ? n !== view : n.dataset.tab !== tab;
       each('#dash-root .lg-wrap', (n) => n.classList.toggle('at-home', tab === 'home'));
       each('#dash-root .lg-subnav', (n) => { n.hidden = tab === 'home'; }); each('#dash-root .lg-subset', (n) => { n.hidden = n.dataset.for !== tab; });
-      each('#dash-root .lg-tabs [data-to], #dash-root .lg-subtabs [data-to]', (b) => b.setAttribute('aria-current', String(b.dataset.to === tab || b.dataset.to === at)));
+      each('#dash-root .lg-tabs [data-to], #dash-root .lg-dock [data-to], #dash-root .lg-subtabs [data-to]', (b) => b.setAttribute('aria-current', String(b.dataset.to === tab || b.dataset.to === at)));
       each('#dash-root .lg-subset:not([hidden]) [aria-current="true"]', (b) => { const box = b.parentNode; box.scrollLeft = b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2; });
       document.title = tab === 'home' ? 'Pending Moderation' : `${view.dataset.name}, Pending Moderation`;
       sync(); const names = new Set(); for (const n of ALL) if (!n.hidden) for (const el of n.querySelectorAll('[data-draw]')) names.add(el.dataset.draw); names.forEach((n) => dash.draw(n));
@@ -646,6 +646,13 @@ window.dash = (() => {
   // Go to a part of the page by its id, opening the right tab first.
   const go = (id) => { const n = document.getElementById(id), v = n.closest('section[data-tab]'); open(v.dataset.tab, v.dataset.sub, { to: n === v ? null : n }); if (n === v) scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); };
   each('#dash-root [data-to]', (b) => b.addEventListener('click', () => { const [t, u] = b.dataset.to.split('/'); open(t, u); }));
+  // On phones the gameweek picker folds away behind one button.
+  each('#dash-root .lg-bar-open', (b) => b.addEventListener('click', () => { const bar = b.closest('.lg-bar'), on = !bar.classList.contains('unfolded'); bar.classList.toggle('unfolded', on); b.setAttribute('aria-expanded', String(on)); }));
+  // Anything that scrolls sideways fades at the edge while there is more to see.
+  const edges = () => each('#dash-root :is(.lg-scroll, .lg-tri-scroll, .lg-subtabs, .lg-seg, .lg-squads, .lg-teams)', (n) => { if (!n.clientWidth) return; const left = n.scrollWidth - n.clientWidth - n.scrollLeft; n.classList.toggle('more', left > 4 && n.scrollWidth > n.clientWidth + 4); n.classList.toggle('back', n.scrollLeft > 4); });
+  let due = 0; const soonEdges = () => { cancelAnimationFrame(due); due = requestAnimationFrame(edges); };
+  document.addEventListener('scroll', soonEdges, true); addEventListener('resize', soonEdges);
+  new MutationObserver(soonEdges).observe(document.getElementById('dash-root'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   const fromAddress = () => { const [t, u] = location.hash.slice(1).split('/'); return [t || 'home', u]; };
   addEventListener('popstate', () => open(...fromAddress(), { push: false }));
   addEventListener('resize', slide); if (document.fonts) document.fonts.ready.then(slide);
@@ -738,7 +745,7 @@ window.dash = (() => {
   const DEADLINE = NEXT ? NEXT.at : 0;
   dash.draw('deadline', {
     mount(el) {
-      const label = h('span', 'lg-cd-t', h('b', '', NEXT ? `Gameweek ${NEXT.id} deadline` : 'Season finished'), h('span', '', new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(DEADLINE || Date.now())));
+      const label = h('span', 'lg-cd-t', NEXT ? h('b', '', h('span', 'lg-cd-long', `Gameweek ${NEXT.id} deadline`), h('span', 'lg-cd-short', `GW${NEXT.id} deadline`)) : h('b', '', 'Season finished'), h('span', '', new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(DEADLINE || Date.now())));
       const cells = ['days', 'hrs', 'min', 'sec'].map((t) => { const n = h('b', '', '00'); return [n, h('span', 'lg-cd' + (t === 'sec' ? ' sec' : ''), n, t)]; });
       el.append(label, ...cells.map((c) => c[1]));
       let id = 0;
@@ -1491,7 +1498,7 @@ window.dash = (() => {
     el.append(h('div', 'lg-pl-head', face(V.player, 84), h('div', '', h('div', 'lg-name lg-pl-name', badge(pts[0].club, 24), h('span', '', V.player)),
       h('div', 'lg-meta', `${pts[0].pos}, ${total} points this season`),
       h('div', 'lg-pstats', fact('Price', pounds(+pts[0].price), +(pts[0].price - pts[0].cost).toFixed(1), (v) => money(v) + ' since GW1'), fact('Owned by', num(pts[pts.length - 1].owned, 1) + '%', +(pts[pts.length - 1].owned - pts[0].owned).toFixed(1), (v) => signed(v) + ' since GW1')))));
-    const f = form(V.player), add = h('button', 'lg-add', V.comp.includes(V.player) ? 'In the comparison below' : 'Add to comparison'); add.type = 'button'; add.disabled = V.comp.includes(V.player);
+    const f = form(V.player), add = h('button', 'lg-add', V.comp.includes(V.player) ? 'Already in Compare' : 'Add to comparison'); add.type = 'button'; add.disabled = V.comp.includes(V.player);
     add.addEventListener('click', () => addComp(V.player));
     el.append(h('div', 'lg-pl-form', formTag(f), f.known ? h('span', 'lg-meta', `${num(f.now, 1)} points a match in his last five, ${num(f.was, 1)} before. ${f.hint}`) : null, ABOUT.get(V.player).news ? h('span', 'lg-meta lg-news', ABOUT.get(V.player).news) : null, add));
     const box = h('div', 'lg-chart'); box.style.minHeight = '0'; el.append(box);
