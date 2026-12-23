@@ -21,9 +21,9 @@ jobs:
     timeout-minutes: 25
     environment:
       name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
+      url: ${{ steps.publish.outputs.page_url || steps.again.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Collect the data
         run: python3 collect.py
@@ -40,10 +40,21 @@ jobs:
       - name: Build the dashboard's tables
         run: python3 build.py
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
       - name: Publish the web page
         id: publish
-        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      # GitHub sometimes needs a moment to find the files it was just given, so try once more.
+      - name: Wait a little if that failed
+        if: steps.publish.outcome == 'failure'
+        run: sleep 45
+
+      - name: Publish, second try
+        id: again
+        if: steps.publish.outcome == 'failure'
+        uses: actions/deploy-pages@v5
