@@ -572,7 +572,7 @@ window.dash = (() => {
   const P = window.LGP;
   const LAST = INFO.last, LIVE = !INFO.final.includes(LAST), TBC = (g) => !INFO.final.includes(g);
   // What only changes one drawing lives here; what changes a calc goes through dash.setParams.
-  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'pts', mode: 'avg', per: 'total', peer: ORDER[0], mate: '', room: '0.5', rank: 'last', view: 'stats', comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
+  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'pts', mode: 'avg', per: 'total', peer: ORDER[0], mate: '', room: '0.5', rank: 'last', view: 'stats', whole: false, comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
   const paint = (n, m) => { n.style.setProperty('--mgr', colorOf(m)); n.style.setProperty('--ink', inkOn(colorOf(m))); };
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const GOOD = 'var(--lg-up)', BAD = 'var(--lg-down)';
@@ -1322,7 +1322,7 @@ window.dash = (() => {
         const q = peers(r.player), n = q.list.length;
         const b = h('button', 'lg-mate ' + (q.wide ? '' : tierOf(q.place, n)), face(r.player, 44), h('span', 'lg-mate-t', h('span', 'lg-name', badge(r.club, 16), h('span', '', r.player)), h('span', 'lg-meta', q.wide ? `${pounds(q.me.price)}, no one close in price` : `${pounds(q.me.price)}, against ${n - 1} others`)), h('b', 'lg-num1', num(by(q.me), dp)),
           h('span', 'lg-trio', ...trio().map((k) => { const at = q.placeBy(k); return h('span', k === V.rank ? 'on' : '', RANK[k][0], h('b', q.wide ? '' : tierOf(at, n), q.wide ? num(RANK[k][2](q.me), RANK[k][3]) : nth(at))); })));
-        b.type = 'button'; press(b, r.player === V.mate); b.addEventListener('click', () => { V.mate = r.player; dash.draw('peer-squad'); dash.draw('peer-table'); if (innerWidth < 700) go('peer-detail'); }); row.append(b);
+        b.type = 'button'; press(b, r.player === V.mate); b.addEventListener('click', () => { V.mate = r.player; V.whole = false; dash.draw('peer-squad'); dash.draw('peer-table'); if (innerWidth < 700) go('peer-detail'); }); row.append(b);
       }
       el.append(h('p', 'lg-why-h', title), row);
     }
@@ -1341,18 +1341,27 @@ window.dash = (() => {
       ...me.next.map((n, k) => [`GW${n.gw}`, (r) => r.next[k].xp, (v, r) => fixtureCell(r.next[k]), 1]));
     el.replaceChildren(h('div', 'lg-peer-h', face(me.player, 58), h('div', '', h('p', 'lg-verdict', wide ? `Nobody else costs close to ${me.player}` : `${me.player} is ${nth(place)} of ${list.length} for his price`),
       wide ? null : h('p', 'lg-peer-say', ...trio().flatMap((k, i) => { const at = placeBy(k); return [i ? ', ' : '', h('b', tierOf(at, list.length), nth(at)), { season: ' on total points', last: ' on form', next1: ' for the next match', next3: ' for the next three', next: ' for the next five' }[k]]; }), '.'),
-      h('p', 'lg-note', wide ? 'These are the nearest in price at his position.' : `${{ GK: 'Goalkeepers', DEF: 'Defenders', MID: 'Midfielders', FWD: 'Forwards' }[me.pos]} from ${pounds(Math.max(0, me.price - V.room))} to ${pounds(me.price + +V.room)} who have played lately, ranked by ${RANK[V.rank][1]}. Players already in ${V.peer}\u2019s squad are left out below.`))));
-    if (!alts.length) { el.append(h('p', 'lg-note', `The only others in this range are already in ${V.peer}\u2019s squad.`)); return; }
+      h('p', 'lg-note', wide ? 'These are the nearest in price at his position.' : `${{ GK: 'Goalkeepers', DEF: 'Defenders', MID: 'Midfielders', FWD: 'Forwards' }[me.pos]} from ${pounds(Math.max(0, me.price - V.room))} to ${pounds(me.price + +V.room)} who have played lately, ranked by ${RANK[V.rank][1]}. The Compare button skips anyone ${V.peer} already has.`))));
+    if (alts.length) {
     const best = h('button', 'lg-add', `Compare with the top ${Math.min(3, alts.length)}`); best.type = 'button'; best.addEventListener('click', () => { V.comp = [me, ...alts.slice(0, 3)].map((r) => r.player); drawComp(); dash.draw('player-panel'); go('compare'); });
     if (alts.length === 1) best.textContent = `Compare with ${alts[0].player}`;
     el.firstChild.append(best);
-    const table = h('table', 'lg-t lg-peer-t' + (V.view === 'ahead' ? ' ahead' : ''), h('thead', '', h('tr', '', h('th', '', 'Player'), ...cols.map(([t]) => h('th', '', t))))), body = h('tbody'); table.append(body);
-    for (const r of [me, ...alts]) {
-      const name = h('th', '', h('div', 'lg-peer-n', plink(r.player, face(r.player, 36)), h('span', '', h('span', 'lg-name', badge(r.club, 16), h('span', '', r.player)), r === me ? h('span', 'lg-meta', `${V.peer} has him`) : r.news ? h('span', 'lg-meta lg-news', r.news) : (full.get(r.club) || 0) >= 3 ? h('span', 'lg-meta', `${V.peer} already has three from ${r.club}`) : null)));
+    }
+    const table = h('table', 'lg-t lg-peer-t' + (V.view === 'ahead' ? ' ahead' : ''), h('thead', '', h('tr', '', h('th', '', h('div', 'lg-peer-n', h('span', 'lg-place', ''), 'Player')), ...cols.map(([t]) => h('th', '', t))))), body = h('tbody'); table.append(body);
+    // The ranking in order, with him in his real place. A long list shows the top eight, then the players around him.
+    const by = RANK[V.rank][2], here = list.indexOf(me), long = list.length > 12 && !V.whole, rowsOn = list.map((r, i) => i).filter((i) => !long || i < 8 || Math.abs(i - here) <= 1);
+    let before = -1;
+    for (const i of rowsOn) {
+      const r = list[i]; if (i > before + 1) { const gap = h('td', 'lg-gap', one(i - before - 1, 'more player')); gap.colSpan = cols.length + 1; body.append(h('tr', '', gap)); } before = i;
+      const at = 1 + list.filter((q) => by(q) > by(r) + 1e-9).length;
+      const name = h('th', '', h('div', 'lg-peer-n', h('span', 'lg-place', String(at)), plink(r.player, face(r.player, 36)), h('span', '', h('span', 'lg-name', badge(r.club, 16), h('span', '', r.player)), mine.has(r.player) ? h('span', 'lg-meta', `${V.peer} has him`) : null, r.news ? h('span', 'lg-meta lg-news', r.news) : !mine.has(r.player) && (full.get(r.club) || 0) >= 3 ? h('span', 'lg-meta', `${V.peer} already has three from ${r.club}`) : null)));
       body.append(h('tr', r === me ? 'me' : '', name, ...cols.map(([, get, show, judge]) => { if (get === formTag) return h('td', '', formTag(form(r.player)));
         const v = get(r), mv = get(me), d = judge && r !== me ? Math.sign(+(v - mv).toFixed(2)) : 0; return h('td', d > 0 ? 'better' : '', show(v, r)); })));
     }
-    el.append(h('div', 'lg-scroll', table), h('p', 'lg-note', `Green beats ${me.player}.${V.view === 'ahead' ? ' Each match shows the opponent, home or away, and expected points.' : ''}`));
+    if (before < list.length - 1) { const gap = h('td', 'lg-gap', `${one(list.length - 1 - before, 'more player')} below`); gap.colSpan = cols.length + 1; body.append(h('tr', '', gap)); }
+    const more = list.length > 12 ? h('button', 'lg-more', V.whole ? 'Show fewer' : `Show all ${list.length}`) : null;
+    if (more) { more.type = 'button'; more.addEventListener('click', () => { V.whole = !V.whole; dash.draw('peer-table'); }); }
+    el.append(h('div', 'lg-scroll', table), more || '', h('p', 'lg-note', `Green beats ${me.player}.${V.view === 'ahead' ? ' Each match shows the opponent, home or away, and expected points.' : ''}`));
   });
 
   const fact = (t, v, d, f) => h('span', 'lg-fact', t, h('b', '', v), h('span', d > 0 ? 'up' : d < 0 ? 'down' : '', d ? f(d) : 'no change'));
