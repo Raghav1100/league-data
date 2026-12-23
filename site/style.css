@@ -179,7 +179,7 @@ svg, img { display: block; vertical-align: middle; } table { border-collapse: co
   .lg-score .lg-place { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--cds-chart-grid); }
   .lg-week-line { margin-top: 6px; } .lg-h3 { font-size: 17px; font-weight: 600; margin: 22px 0 8px; }
   .lg-why { font-size: 15px; font-weight: 500; line-height: 1.4; margin: 0; padding: 2px 14px 10px; min-height: 52px; text-wrap: pretty; } .lg-why-h { margin: 0; padding: 8px 14px 4px; font-size: 12px; color: var(--color-fg-muted); border-top: 1px solid var(--color-border-line); }
-  .lg-squad:has(.lg-facts) { display: flex; flex-direction: column; } .lg-nums { margin-top: auto; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 14px; border-top: 1px solid var(--color-border-line); font-size: 12px; color: var(--color-fg-muted); } .lg-facts b { color: var(--color-fg); font-weight: 600; }
+  .lg-squad:has(.lg-facts) { display: flex; flex-direction: column; } .lg-facts { margin-top: auto; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 14px; border-top: 1px solid var(--color-border-line); font-size: 12px; color: var(--color-fg-muted); } .lg-facts b { color: var(--color-fg); font-weight: 600; }
   .lg-plain .lg-squad-head { border-top: 0; } .lg-had { display: flex; flex-wrap: wrap; gap: 2px 10px; } .lg-had span { display: inline-flex; align-items: center; gap: 4px; }
 
   /* --- three-way weeks --------------------------------------------------------- */
@@ -378,7 +378,10 @@ svg, img { display: block; vertical-align: middle; } table { border-collapse: co
 
   /* --- transfer counts and chips ------------------------------------------------ */
   .lg-count .lg-count-c { position: relative; border: 0; cursor: pointer; color: var(--color-fg); } .lg-count .lg-count-c.none { color: var(--color-fg-muted); background: var(--cds-chart-grid); opacity: .7; }
-  .lg-count-c i { position: absolute; top: -6px; right: -3px; font: 700 10px/1 var(--font-anthropic-sans); background: #24104a; color: #c8ff4d; border-radius: 4px; padding: 3px 4px; }
+  .lg-tri-c, .lg-dw { position: relative; } .lg-tri { padding: 5px 0 7px; } .lg-duel-weeks { padding-top: 6px; }
+  .lg-tag { position: absolute; top: -6px; right: -3px; font: 700 10px/1 var(--font-anthropic-sans); font-style: normal; background: #24104a; color: #c8ff4d; border-radius: 4px; padding: 3px 4px; white-space: nowrap; } .lg-tag.hit { top: auto; bottom: -5px; background: #b3262a; color: #fff; }
+  .lg-tri-c.p3:has(.lg-tag) { opacity: 1; } .lg-tri-c.p3 > span { opacity: .75; }
+  .lg-paid b, .lg-paid-line b { color: var(--fall); } .lg-paid-line { font-size: 13px; margin-top: 8px; } .lg-paid-line.in { padding: 10px 14px 14px; margin: 0; }
   .lg-chip { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; text-align: left; } .lg-chip + .lg-chip, .lg-chip-b, .lg-chip-b + .lg-chip, .lg-chip-w + .lg-chip { border-top: 1px solid var(--color-border-line); }
   .lg-wrap .lg-chip-b { display: block; width: 100%; background: none; border-width: 1px 0 0; padding: 0; cursor: pointer; } .lg-chip-b:hover { background: color-mix(in srgb, var(--mgr) 7%, transparent); }
   .lg-chip-i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-family: var(--matchday); font-weight: 700; font-size: 18px; background: var(--mgr); color: var(--ink); } .lg-chip.off .lg-chip-i { background: none; color: var(--color-fg-muted); box-shadow: inset 0 0 0 1.5px var(--color-border-line); } .lg-chip.off .lg-name { color: var(--color-fg-muted); font-weight: 500; }

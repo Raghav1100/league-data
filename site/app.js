@@ -393,6 +393,7 @@ window.dash = (() => {
         line('Weeks above the world average', by.map((a) => a.filter((w) => +w.points > +w.average).length)),
         line('Times the captain was the top scorer', captainTotals.map((c) => c.right)),
         line('Points left on the bench', bench, null, true),
+        ...(by.some((a) => a.some((w) => +w.hit)) ? [line('Points paid for extra transfers', by.map((a) => window.LGX.sum(a, (w) => +w.hit)), null, true)] : []),
         { ...line('Different players used', used), winners: '' }
       ];
     }
@@ -827,6 +828,11 @@ window.dash = (() => {
   });
 
   // ---- race --------------------------------------------------------------------------------
+  // Small tags on a week's square: the chip played, and points paid for extra transfers (only when there were any).
+  const TAG = { wildcard: 'WC', freehit: 'FH', bboost: 'BB', '3xc': 'TC' };
+  const tags = (w) => [w.chip ? h('i', 'lg-tag', TAG[w.chip]) : null, +w.hit ? h('i', 'lg-tag hit', `\u2212${w.hit}`) : null];
+  const told = (w) => (w.chip ? `, ${CHIP[w.chip]}` : '') + (+w.hit ? `, after paying ${w.hit} points for extra transfers` : '');
+  const paidIn = (m) => d3.sum(rows('weeks').filter((w) => w.manager === m && window.LGX.inRange(w)), (w) => +w.hit);
   const CHIP = { freehit: 'Free Hit', wildcard: 'Wildcard', bboost: 'Bench Boost', '3xc': 'Triple Captain' };
   dash.draw('race-keys', (el) => {
     if (el.childElementCount) return;
@@ -906,6 +912,8 @@ window.dash = (() => {
     const top = d3.max(tally, (t) => t.wins), kings = tally.filter((t) => t.wins === top);
     el.append(h('p', 'lg-verdict', gws.length === 1 ? `${kings.map((t) => t.manager).join(' and ')} won gameweek ${gws[0]}` : kings.length > 1 ? `${kings.map((t) => t.manager).join(' and ')} have won ${top} weeks each` : `${kings[0].manager} has won the most weeks: ${top} of ${gws.filter((g) => !TBC(g)).length}`),
       h('p', 'lg-note', 'A filled square is that week\u2019s winner, and a faded score came last. Click a week to see why.'));
+    const played = [...new Set(w.map((r) => r.chip).filter(Boolean))], paid = w.some((r) => +r.hit);
+    if (played.length || paid) el.append(h('p', 'lg-note', [played.length ? `Chips: ${played.map((k) => `${TAG[k]} is ${CHIP[k]}`).join(', ')}.` : '', paid ? 'A red number is points paid for extra transfers, already taken off the score.' : ''].filter(Boolean).join(' ')));
     if (gws.some(TBC)) el.append(h('p', 'lg-note', `Gameweek ${LAST} is still being played, so nobody has won it yet.`));
     const grid = h('div', 'lg-tri'); grid.style.gridTemplateColumns = `auto repeat(${gws.length}, minmax(34px, 1fr)) auto`; grid.style.minWidth = gws.length * 38 + 140 + 'px'; grid.dataset.source = 'weeks';
     grid.append(h('span', 'lg-tri-n'));
@@ -915,8 +923,9 @@ window.dash = (() => {
       grid.append(h('span', 'lg-tri-n', miniShirt(m, 20), m));
       for (const g of gws) {
         const wk = w.filter((r) => +r.gw === g), r = wk.find((q) => q.manager === m), place = 1 + wk.filter((q) => +q.points > +r.points).length;
-        const c = mark(h('span', 'lg-tri-c p' + place, String(r.points)), 'weeks', 'points', { manager: m, gw: r.gw });
+        const c = mark(h('span', 'lg-tri-c p' + place, h('span', '', String(r.points)), ...tags(r)), 'weeks', 'points', { manager: m, gw: r.gw });
         if (place === 1 && !TBC(g)) { c.style.background = colorOf(m); c.style.color = inkOn(colorOf(m)); }
+        if (r.chip || +r.hit) c.title = `${m}, gameweek ${g}: ${r.points}${told(r)}`;
         c.addEventListener('click', () => openWeek(g)); grid.append(c);
       }
       grid.append(mark(h('b', 'lg-tri-w', String(tally.find((t) => t.manager === m).wins)), 'weekWins', 'wins', { manager: m }));
@@ -946,7 +955,9 @@ window.dash = (() => {
     for (const r of wk) {
       const c = h('button', 'lg-dw', h('span', '', String(r.gw))); c.type = 'button';
       c.style.background = r.diff ? colorOf(r.diff > 0 ? a : b) : 'var(--cds-chart-muted)'; if (r.diff) c.style.color = inkOn(colorOf(r.diff > 0 ? a : b));
-      c.title = `Gameweek ${r.gw}: ${a} ${r.a}, ${b} ${r.b}`; c.setAttribute('aria-label', c.title);
+      const both = [a, b].map((m) => rows('weeks').find((q) => q.manager === m && +q.gw === r.gw)), used = both.filter((q) => q.chip || +q.hit);
+      if (used.length) c.append(h('i', 'lg-tag', used.map((q) => (q.chip ? TAG[q.chip] : `\u2212${q.hit}`)).join(' ')));
+      c.title = `Gameweek ${r.gw}: ${a} ${r.a}${told(both[0])}, ${b} ${r.b}${told(both[1])}`; c.setAttribute('aria-label', c.title);
       c.addEventListener('click', () => openWeek(r.gw));
       strip.append(c);
     }
@@ -1050,7 +1061,7 @@ window.dash = (() => {
         h('p', 'lg-why', line), h('p', 'lg-why-h', !gap ? `Better than ${o}` : lead ? `Where he beat ${o} by ${gap}` : `Where he lost ${gap} to ${o}`), ...(lead ? up : down).slice(0, 4).map(row));
       const back = (lead ? down : up).slice(0, 2);
       if (back.length) box.append(h('p', 'lg-why-h', lead ? `What ${o} did better` : 'What he did better'), ...back.map(row));
-      box.append(h('div', 'lg-pstats', h('span', '', 'Captain ', h('b', '', f.cap ? `${f.cap.player} ${f.cap.pts}` : 'none')), h('span', '', h('b', '', String(f.blanks)), ` of ${f.on} on 2 or fewer`), h('span', '', h('b', '', String(f.left)), ' left on the bench')));
+      box.append(h('div', 'lg-facts', h('span', '', 'Captain ', h('b', '', f.cap ? `${f.cap.player} ${f.cap.pts}` : 'none')), h('span', '', h('b', '', String(f.blanks)), ` of ${f.on} on 2 or fewer`), h('span', '', h('b', '', String(f.left)), ' left on the bench'), +w.hit ? h('span', 'lg-paid', h('b', '', `\u2212${w.hit}`), ' for extra transfers') : null, w.chip ? h('span', '', h('b', '', CHIP[w.chip]), ' played') : null));
       paint(box, m); el.append(box);
     });
   });
@@ -1433,7 +1444,7 @@ window.dash = (() => {
     marketPanels(el, { totals: 'moveTotals', weeks: 'moveByWeek', fmt: points, plain: String, unit: '', tail: '', floor: 1, stripTitle: 'Net points each gameweek',
       counts: (r) => [`lost on ${r.failed} ${r.failed === 1 ? 'move' : 'moves'}`, `gained on ${r.worked} of ${r.moves}`],
       why: (m, g) => wks.filter((q) => q.manager === m && q.week === g && q.swing).sort((a, b) => Math.abs(b.swing) - Math.abs(a.swing)).map((q) => [`${q.in} for ${q.out}`, q.swing]),
-      lines: (m) => { const l = mv.filter((q) => q.manager === m).sort((a, b) => b.swing - a.swing), a = l[0], z = l[l.length - 1]; return [a && a.swing > 0 ? swapLine('Best', a) : '', z && z.swing < 0 ? swapLine('Worst', z) : ''].filter(Boolean); } });
+      lines: (m) => { const l = mv.filter((q) => q.manager === m).sort((a, b) => b.swing - a.swing), a = l[0], z = l[l.length - 1]; return [a && a.swing > 0 ? swapLine('Best', a) : '', z && z.swing < 0 ? swapLine('Worst', z) : '', paidIn(m) ? h('p', 'lg-paid-line in', 'Paid for extra transfers ', h('b', '', `\u2212${paidIn(m)}`), `, so ${points(rows('moveTotals').find((q) => q.manager === m).net - paidIn(m))} after that.`) : ''].filter(Boolean); } });
   });
 
   dash.draw('value-totals', (el) => { const pl = rows('valuePlayers'), mv = rows('priceMoves'), sold = {};
@@ -1539,8 +1550,8 @@ window.dash = (() => {
     for (const m of ORDER) {
       grid.append(h('span', 'lg-tri-n', miniShirt(m, 20), m));
       for (const g of gws) {
-        const t = mine(m, g), w = wk.find((r) => r.manager === m && +r.gw === g), tag = { wildcard: 'WC', freehit: 'FH' }[w.chip], c = h('button', 'lg-tri-c lg-count-c' + (t.length ? '' : ' none'), String(t.length), tag ? h('i', '', tag) : null, +w.hit ? h('i', '', `\u2212${w.hit}`) : null); c.type = 'button';
-        c.setAttribute('aria-label', `${m}, gameweek ${g}: ${one(t.length, 'transfer')}${tag ? `, ${CHIP[w.chip]}` : ''}`);
+        const t = mine(m, g), w = wk.find((r) => r.manager === m && +r.gw === g), tag = { wildcard: 'WC', freehit: 'FH' }[w.chip], c = h('button', 'lg-tri-c lg-count-c' + (t.length ? '' : ' none'), h('span', '', String(t.length)), ...tags({ chip: tag ? w.chip : '', hit: w.hit })); c.type = 'button';
+        c.setAttribute('aria-label', `${m}, gameweek ${g}: ${one(t.length, 'transfer')}${told({ chip: tag ? w.chip : '', hit: w.hit })}`);
         if (t.length) { c.style.background = `color-mix(in srgb, ${colorOf(m)} ${Math.min(90, 24 + t.length * 16)}%, var(--color-panel))`; if (t.length > 2) c.style.color = inkOn(colorOf(m)); }
         const show = () => { const a = c.getBoundingClientRect(), b = hold.getBoundingClientRect(); tip.show(a.left - b.left + a.width / 2, a.top - b.top, h('div', 'lg-tip-h', `${m}, gameweek ${g}${tag ? `: ${CHIP[w.chip]}` : ''}`), ...(t.length ? t.slice(0, 8).map((q) => tr(`${q.in} for ${q.out}`, points(q.swing))) : [h('div', '', 'No transfers')]), ...(t.length ? [h('div', 'lg-meta', 'Points that week, new player minus old')] : []), ...(t.length > 8 ? [h('div', '', `and ${t.length - 8} more`)] : [])); };
         c.addEventListener('pointerenter', show); c.addEventListener('focus', show); c.addEventListener('pointerleave', () => tip.hide()); c.addEventListener('blur', () => tip.hide()); c.addEventListener('click', () => openWeek(g)); grid.append(c);
@@ -1548,8 +1559,9 @@ window.dash = (() => {
       grid.append(h('b', 'lg-tri-w', String(sum(m))));
     }
     el.append(hold);
-    const hits = d3.sum(wk.filter(window.LGX.inRange), (w) => +w.hit);
-    el.append(h('p', 'lg-note', `WC is a Wildcard and FH a Free Hit, which allow any number of transfers. ${hits ? `Points paid for extra transfers: ${ORDER.map((m) => `${m} ${d3.sum(wk.filter((w) => w.manager === m && window.LGX.inRange(w)), (w) => +w.hit)}`).join(', ')}.` : 'Nobody paid points for an extra transfer.'}`));
+    el.append(h('p', 'lg-note', 'WC is a Wildcard and FH a Free Hit, which allow any number of transfers.'));
+    const payers = ORDER.filter(paidIn);
+    if (payers.length) el.append(h('p', 'lg-paid-line', 'Points paid for extra transfers: ', ...payers.flatMap((m, i) => [i ? ', ' : '', `${m} `, h('b', '', `\u2212${paidIn(m)}`)]), '. Already taken off their scores.'));
   });
 
   // ---- chips --------------------------------------------------------------------------------------------------
