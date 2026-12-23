@@ -1,0 +1,31 @@
+name: Update league data
+
+on:
+  schedule:
+    - cron: "23 1,5,9,13,17,21 * * *"   # six times a day, in UTC (first run 6:53 am in India)
+  workflow_dispatch:                     # adds a "Run workflow" button
+
+permissions:
+  contents: write                        # lets the job save files to this project, nothing else
+
+concurrency:
+  group: update-league-data
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect the data
+        run: python3 collect.py
+
+      - name: Save it if anything changed
+        run: |
+          git config user.name "league-data-bot"
+          git config user.email "league-data-bot@users.noreply.github.com"
+          git add data
+          git diff --staged --quiet && echo "Nothing new" && exit 0
+          git commit -m "Update league data"
+          git push
