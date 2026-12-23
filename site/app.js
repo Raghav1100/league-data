@@ -573,7 +573,7 @@ window.dash = (() => {
   const P = window.LGP;
   const LAST = INFO.last, LIVE = !INFO.final.includes(LAST), TBC = (g) => !INFO.final.includes(g);
   // What only changes one drawing lives here; what changes a calc goes through dash.setParams.
-  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'pts', mode: 'avg', per: 'total', peer: ORDER[0], mate: '', room: '0.5', rank: 'last', moves: '1', span: '3', view: 'stats', whole: false, comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
+  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'pts', mode: 'avg', per: 'total', peer: ORDER[0], mate: '', room: '0.5', rank: 'last', moves: '1', span: '3', view: 'stats', within: 'price', whole: false, comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
   const paint = (n, m) => { n.style.setProperty('--mgr', colorOf(m)); n.style.setProperty('--ink', inkOn(colorOf(m))); };
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const GOOD = 'var(--lg-up)', BAD = 'var(--lg-down)';
@@ -603,7 +603,7 @@ window.dash = (() => {
   }));
   each('#dash-root [data-select]', (s) => s.addEventListener('change', () => dash.setParams({ [s.dataset.select]: s.value })));
   each('#dash-root [data-view]', (b) => b.addEventListener('click', () => {
-    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else if (k === 'view') dash.draw('peer-table'); else if (k === 'moves' || k === 'span') drawIdeas(); else if (k === 'peer' || k === 'room' || k === 'rank') { if (k === 'rank') { V.view = v.startsWith('next') ? 'ahead' : 'stats'; sync(); } if (k === 'peer') { V.mate = ''; try { localStorage.setItem(TEAMKEY, v); } catch { /* lasts for this visit only */ } } drawPeers(); } else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', mode: 'comp-chart', per: 'comp-table', cpos: 'comp-pick' }[k]);
+    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else if (k === 'view') dash.draw('peer-table'); else if (k === 'moves' || k === 'span') drawIdeas(); else if (k === 'peer' || k === 'room' || k === 'rank') { if (k === 'rank') { V.view = v.startsWith('next') ? 'ahead' : 'stats'; sync(); } if (k === 'peer') { V.mate = ''; try { localStorage.setItem(TEAMKEY, v); } catch { /* lasts for this visit only */ } } drawPeers(); } else if (k === 'within') { dash.draw('player-panel'); dash.draw('comp-names'); } else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', mode: 'comp-chart', per: 'comp-table', cpos: 'comp-pick' }[k]);
   }));
   const drawTeam = () => { sync(); ['team-week', 'week-line', 'team-pitch', 'week-why', 'week-stars'].forEach((n) => dash.draw(n)); };
   const stop = () => { clearInterval(V.timer); V.timer = null; };
@@ -1260,7 +1260,7 @@ window.dash = (() => {
     el.replaceChildren(...V.comp.map((name, i) => {
       const r = ABOUT.get(name), x = h('button', 'lg-x', '\u00D7'); x.type = 'button'; x.setAttribute('aria-label', `Remove ${name}`); x.disabled = V.comp.length < 2;
       x.addEventListener('click', () => { V.comp = V.comp.filter((n) => n !== name); drawComp(); dash.draw('player-panel'); });
-      const f = form(name), c = h('div', 'lg-cmp', plink(name, face(name, 58)), h('div', '', h('div', 'lg-name', badge(r.club, 18), h('span', '', name), others(name)), formTag(f), sample(i), f.known ? h('div', 'lg-meta', `${num(f.now, 1)} a match in his last five, ${num(f.was, 1)} before. ${f.hint}`) : null, r.news ? h('div', 'lg-meta lg-news', r.news) : null), x);
+      const f = form(name), c = h('div', 'lg-cmp', plink(name, face(name, 58)), h('div', '', h('div', 'lg-name', badge(r.club, 18), h('span', '', name), others(name)), formTag(f), sample(i), f.known ? h('div', 'lg-meta', `${num(f.now, 1)} a match in his last five, ${num(f.was, 1)} before. ${f.hint}`) : null, r.news ? h('div', 'lg-meta lg-news', r.news) : null), x, ranks(name));
       c.style.setProperty('--line', lineColor(i)); return c;
     }));
   });
@@ -1371,6 +1371,15 @@ window.dash = (() => {
     const by = RANK[V.rank][2]; list = [...list].sort((a, b) => by(b) - by(a) || (a === me ? -1 : b === me ? 1 : 0));
     const placeBy = (k) => { const f = RANK[k][2], mine = f(me); return 1 + list.filter((r) => f(r) > mine + 1e-9).length; };
     return { me, list, wide, place: placeBy(V.rank), placeBy };
+  }
+  // His place on total points, form and the next five, against one of three groups: similar price, his position or his club.
+  function ranks(name) {
+    const me = ABOUT.get(name), many = { GK: 'goalkeepers', DEF: 'defenders', MID: 'midfielders', FWD: 'forwards' }[me.pos], live = (r) => r === me || slice(r.played).slice(-5).some(Boolean), q = V.within === 'price' ? peers(name) : null;
+    const list = q ? q.list : LIST.filter((r) => live(r) && (V.within === 'pos' ? r.pos === me.pos : r.club === me.club)), n = list.length;
+    const against = q ? (q.wide ? `the ${n - 1} ${many} nearest to his price` : `${one(n - 1, 'other ' + many.slice(0, -1))} within ${pounds(+V.room)} of his price`) : V.within === 'pos' ? `${n - 1} other ${many}` : `${one(n - 1, 'other player')} at ${me.club}`;
+    const keys = ['season', 'last', ...(me.next.length ? ['next'] : [])];
+    return h('div', 'lg-ranks', h('p', 'lg-meta', `Ranked against ${against}`), h('span', 'lg-trio', ...keys.map((k) => { const f = RANK[k][2], mine = f(me), at = 1 + list.filter((r) => f(r) > mine + 1e-9).length;
+      const c = h('span', '', RANK[k][0], h('b', n > 1 ? tierOf(at, n) : '', nth(at)), h('i', '', `${num(mine, RANK[k][3])} ${k === 'next' ? 'expected' : 'points'}`)); c.title = `${nth(at)} of ${n} on ${RANK[k][1]}`; return c; })));
   }
   const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   const drawPeers = () => { sync(); dash.draw('peer-line'); dash.draw('peer-squad'); dash.draw('peer-table'); drawIdeas(); };
@@ -1532,7 +1541,7 @@ window.dash = (() => {
       h('div', 'lg-pstats', fact('Price', pounds(+pts[0].price), +(pts[0].price - pts[0].cost).toFixed(1), (v) => money(v) + ' since GW1'), fact('Owned by', num(pts[pts.length - 1].owned, 1) + '%', +(pts[pts.length - 1].owned - pts[0].owned).toFixed(1), (v) => signed(v) + ' since GW1')))));
     const f = form(V.player), add = h('button', 'lg-add', V.comp.includes(V.player) ? 'Already in Compare' : 'Add to comparison'); add.type = 'button'; add.disabled = V.comp.includes(V.player);
     add.addEventListener('click', () => addComp(V.player));
-    el.append(h('div', 'lg-pl-form', formTag(f), f.known ? h('span', 'lg-meta', `${num(f.now, 1)} points a match in his last five, ${num(f.was, 1)} before. ${f.hint}`) : null, ABOUT.get(V.player).news ? h('span', 'lg-meta lg-news', ABOUT.get(V.player).news) : null, add));
+    el.append(h('div', 'lg-pl-form', formTag(f), f.known ? h('span', 'lg-meta', `${num(f.now, 1)} points a match in his last five, ${num(f.was, 1)} before. ${f.hint}`) : null, ABOUT.get(V.player).news ? h('span', 'lg-meta lg-news', ABOUT.get(V.player).news) : null, add), ranks(V.player));
     const box = h('div', 'lg-chart'); box.style.minHeight = '0'; el.append(box);
     const W = Math.max(260, box.clientWidth), left = 62, right = 34, small = W < 520;
     const x = d3.scaleBand().domain(d3.range(1, LAST + 1)).range([left, W - right]).paddingInner(.14);

@@ -498,3 +498,6 @@ svg, img { display: block; vertical-align: middle; } table { border-collapse: co
 
   .lg-odds { display: flex; flex-direction: column; margin-top: 4px; line-height: 1.4; } .lg-odds b { color: var(--color-fg); font-weight: 600; }
   .lg-armpick { display: grid; grid-template-columns: 22px 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 14px; } .lg-armpick + .lg-armpick { border-top: 1px solid var(--color-border-line); } .lg-armpick .lg-meta b { color: var(--color-fg); }
+
+  .lg-ranks { grid-column: 1 / -1; margin-top: 10px; } .lg-ranks > p { margin: 0 0 6px; } .lg-ranks .lg-trio { max-width: 460px; } .lg-ranks .lg-trio i { font-style: normal; color: var(--color-fg-muted); font-weight: 400; } .lg-cmp .lg-ranks { margin-top: 2px; }
+  .lg-panel > .lg-ranks { margin-bottom: 18px; }
