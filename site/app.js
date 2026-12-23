@@ -662,7 +662,7 @@ window.dash = (() => {
   each('#dash-root [data-theme-switch]', (n) => n.addEventListener('click', () => {
     theme = isDark() ? 'light' : 'dark';
     try { localStorage.setItem(THEME, theme); } catch { /* lasts for this visit only */ }
-    wear();
+    wear(); if (V.comp.length) { paintLines(); }
   }));
   dash.onData(wear);
 
@@ -1091,9 +1091,48 @@ window.dash = (() => {
     const r = ABOUT.get(name); if (!r.next.length) return null;
     return h('div', 'lg-next', h('p', 'lg-why-h', `Next opponents and expected points: ${num(d3.sum(r.next, (n) => n.xp), 1)} in all`), h('div', 'lg-next-row', ...r.next.map((n) => h('div', '', h('span', 'lg-meta', `GW${n.gw}`), fixtureCell(n)))));
   }
-  const drawComp = () => { sync(); ['comp-names', 'comp-pick', 'comp-chart', 'comp-table'].forEach((n) => dash.draw(n)); };
+  const drawComp = () => { sync(); paintLines(); ['comp-names', 'comp-pick', 'comp-chart', 'comp-table'].forEach((n) => dash.draw(n)); };
   function addComp(name) { if (!ABOUT.has(name) || V.comp.includes(name)) return; V.comp = [...V.comp, name].slice(-4); drawComp(); dash.draw('player-panel'); }
-  const lineColor = (i) => `var(--cmp-${i + 1})`;
+  // Each line wears its club's shirt color. Clubs that look alike move to their second color or another shade,
+  // and teammates share the color but get a different kind of line.
+  const KIT = { ARS: ['#dc1f2e', '#a8873c'], AVL: ['#8a1540', '#5fa8d8'], BOU: ['#c2182b', '#2b2b2b'], BRE: ['#e0393e', '#d99a00'], BHA: ['#0a62c4', '#d99a00'], CHE: ['#1f45b8', '#c79a2b'], COV: ['#4aa5dc', '#1d3f73'], CRY: ['#2351a6', '#c4122e'], EVE: ['#1a4db3', '#e58fa8'], FUL: ['#2e2e2e', '#c8102e'],
+    HUL: ['#e68a00', '#2b2b2b'], IPS: ['#2b56c0', '#d0342c'], LEE: ['#c9a200', '#1d428a'], LIV: ['#c8102e', '#008f84'], MCI: ['#55aee0', '#1c2c5b'], MUN: ['#d81e26', '#d9a400'], NEW: ['#303438', '#3aa6b9'], NFO: ['#d4121a', '#7a1f2b'], TOT: ['#1b2a63', '#7fa3d1'], SUN: ['#e2182c', '#2b2b2b'] };
+  const DASH = ['', '9 6', '2 6', '14 5 2 5'];
+  const toLin = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255).map((v) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4));
+  const toLab = ([r, g, b]) => { const l = Math.cbrt(Math.max(0, .4122214708 * r + .5363325363 * g + .0514459929 * b)), m = Math.cbrt(Math.max(0, .2119034982 * r + .6806995451 * g + .1073969566 * b)), q = Math.cbrt(Math.max(0, .0883024619 * r + .2817188376 * g + .6299787005 * b));
+    return [.2104542553 * l + .793617785 * m - .0040720468 * q, 1.9779984951 * l - 2.428592205 * m + .4505937099 * q, .0259040371 * l + .7827717662 * m - .808675766 * q]; };
+  const fromLab = ([L, a, b]) => { const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, q = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+    return '#' + [4.0767416621 * l - 3.3077115913 * m + .2309699292 * q, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * q, -.0041960863 * l - .7034186147 * m + 1.707614701 * q].map((v) => { v = Math.max(0, Math.min(1, v)); v = v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055; return Math.round(v * 255).toString(16).padStart(2, '0'); }).join(''); };
+  // The same color as someone with the commonest kind of color blindness sees it.
+  const redGreen = ([r, g, b]) => [.367322 * r + .860646 * g - .227968 * b, .280085 * r + .672501 * g + .047413 * b, -.01182 * r + .04294 * g + .968881 * b];
+  const apart = (x, y) => { const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), X = toLin(x), Y = toLin(y); return Math.min(d(toLab(X), toLab(Y)) / .15, d(toLab(redGreen(X)), toLab(redGreen(Y))) / .08); };
+  const glow = (hex) => { const [r, g, b] = toLin(hex); return .2126 * r + .7152 * g + .0722 * b; };
+  // Light enough for a dark page, dark enough for a light one.
+  function readable(hex, dark) { const back = glow(dark ? '#1b1726' : '#ffffff'); let [L, a, b] = toLab(toLin(hex)), out = hex;
+    for (let k = 0; k < 40; k++) { const f = glow(out), ratio = (Math.max(f, back) + .05) / (Math.min(f, back) + .05); if (ratio >= 3) break; L += dark ? .02 : -.02; out = fromLab([L, a, b]); } return out; }
+  function kitLines(names, dark) {
+    const got = {}, used = {};
+    return names.map((n) => {
+      const club = ABOUT.get(n).club;
+      if (!got[club]) {
+        const kit = (KIT[club] || ['#6a2be0']).map((c) => readable(c, dark)), [L, a, b] = toLab(toLin(kit[0])), taken = Object.values(got);
+        const shades = [.12, -.12, .2, -.2, .28, -.28].map((d) => [d, 0]).concat([[0, .6], [0, -.6], [.12, .6], [.12, -.6], [-.12, .6], [-.12, -.6], [.2, 1.2], [.2, -1.2], [-.1, 1.2], [-.1, -1.2]])
+          .map(([d, turn]) => readable(fromLab([Math.max(.25, Math.min(.88, L + d)), a * Math.cos(turn) - b * Math.sin(turn), a * Math.sin(turn) + b * Math.cos(turn)]), dark));
+        const gap = (c) => (taken.length ? d3.min(taken, (t) => apart(c, t)) : 9), all = [...kit, ...shades];
+        got[club] = all.find((c) => gap(c) >= 1) || d3.greatest(all, gap); used[club] = 0;
+      }
+      return { color: got[club], dash: DASH[used[club]++ % DASH.length] };
+    });
+  }
+  let kitNow = [];
+  function paintLines() {
+    kitNow = kitLines(V.comp, isDark());
+    each('#dash-root .lg-wrap', (n) => kitNow.forEach((k, i) => n.style.setProperty(`--cmp-${i + 1}`, k.color)));
+  }
+  dash.onData(paintLines);
+  const lineColor = (i) => `var(--cmp-${i + 1})`, lineDash = (i) => (kitNow[i] ? kitNow[i].dash : '');
+  function sample(i) { const s = d3.create('svg').attr('class', 'lg-sample').attr('viewBox', '0 0 30 8').attr('width', 30).attr('height', 8).attr('aria-hidden', 'true');
+    s.append('path').attr('d', 'M2 4H28').attr('fill', 'none').style('stroke', lineColor(i)).attr('stroke-width', 3.5).attr('stroke-linecap', 'round').attr('stroke-dasharray', lineDash(i) ? ['', '7 6', '1 6', '9 5 1 5'][DASH.indexOf(lineDash(i))] : null); return s.node(); }
   // The same filters as above. Choosing a name adds him; Enter in the search box adds the first name listed.
   const compPool = () => { const t = V.cname, names = pool(V.cpos, V.cclub, V.cwho, t).filter((n) => !V.comp.includes(n)), near = (n) => { const k = ABOUT.get(n).key; return k === t ? 0 : k.startsWith(t) ? 1 : 2; }; return t ? names.sort((a, b) => near(a) - near(b)) : names; };
   dash.draw('comp-club', (sel) => choices(sel, clubList(), V.cclub, (v) => { V.cclub = v; dash.draw('comp-pick'); }));
@@ -1111,7 +1150,7 @@ window.dash = (() => {
     el.replaceChildren(...V.comp.map((name, i) => {
       const r = ABOUT.get(name), x = h('button', 'lg-x', '\u00D7'); x.type = 'button'; x.setAttribute('aria-label', `Remove ${name}`); x.disabled = V.comp.length < 2;
       x.addEventListener('click', () => { V.comp = V.comp.filter((n) => n !== name); drawComp(); dash.draw('player-panel'); });
-      const f = form(name), c = h('div', 'lg-cmp', plink(name, face(name, 58)), h('div', '', h('div', 'lg-name', badge(r.club, 18), h('span', '', name)), formTag(f), f.known ? h('div', 'lg-meta', `${num(f.now, 1)} a match in his last five, ${num(f.was, 1)} before. ${f.hint}`) : null, r.news ? h('div', 'lg-meta lg-news', r.news) : null), x);
+      const f = form(name), c = h('div', 'lg-cmp', plink(name, face(name, 58)), h('div', '', h('div', 'lg-name', badge(r.club, 18), h('span', '', name)), formTag(f), sample(i), f.known ? h('div', 'lg-meta', `${num(f.now, 1)} a match in his last five, ${num(f.was, 1)} before. ${f.hint}`) : null, r.news ? h('div', 'lg-meta lg-news', r.news) : null), x);
       c.style.setProperty('--line', lineColor(i)); return c;
     }));
   });
@@ -1141,7 +1180,7 @@ window.dash = (() => {
     gws.filter((_, i) => (gws.length - 1 - i) % every === 0).forEach((g) => label(svg.append('text')).attr('x', x(g)).attr('y', H - 7).attr('text-anchor', 'middle').text(g));
     const rule = svg.append('line').attr('y1', 12).attr('y2', H - 28).attr('stroke', 'var(--cds-chart-reference)').attr('opacity', 0);
     for (const { l, q } of ends) {
-      svg.append('path').attr('fill', 'none').style('stroke', lineColor(l.k)).attr('stroke-width', 3).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('d', d3.line().defined((r) => r.v !== null).x((r) => x(r.g)).y((r) => y(r.v))(l.pts));
+      svg.append('path').attr('fill', 'none').style('stroke', lineColor(l.k)).attr('stroke-width', 3).attr('stroke-dasharray', lineDash(l.k) || null).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('d', d3.line().defined((r) => r.v !== null).x((r) => x(r.g)).y((r) => y(r.v))(l.pts));
       svg.append('circle').attr('cx', x(q.g)).attr('cy', y(q.v)).attr('r', 5).style('fill', lineColor(l.k)).style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
     }
     const put = ends.map((e) => ({ e, y: y(e.q.v) })).sort((a, b) => a.y - b.y); put.forEach((e, i) => { if (i) e.y = Math.max(e.y, put[i - 1].y + 17); });
@@ -1150,14 +1189,14 @@ window.dash = (() => {
     const tip = tipFor(box);
     svg.append('rect').attr('x', left).attr('width', W - left).attr('height', H).attr('fill', 'transparent').on('pointermove', (ev) => { const g = d3.least(gws, (n) => Math.abs(x(n) - d3.pointer(ev)[0]));
       rule.attr('x1', x(g)).attr('x2', x(g)).attr('opacity', 1);
-      tip.show(x(g) + (x(g) > W / 2 ? -110 : 110), 120, h('div', 'lg-tip-h', `Gameweek ${g}`), ...lines.map((l) => { const r = ABOUT.get(l.name), v = l.pts.find((q) => q.g === g).v, dot = h('i', 'lg-dot'); dot.style.background = lineColor(l.k);
+      tip.show(x(g) + (x(g) > W / 2 ? -110 : 110), 120, h('div', 'lg-tip-h', `Gameweek ${g}`), ...lines.map((l) => { const r = ABOUT.get(l.name), v = l.pts.find((q) => q.g === g).v, dot = sample(l.k);
         return tr(h('span', 'lg-tip-m', dot, l.name), `${v === null ? 'not playing' : L.f(v)}${L.roll ? (r.played[g - 1] ? ` (${V.look === 'form' ? r.pts[g - 1] : num(r.xgi[g - 1], 2)} that week)` : ' (did not play)') : ''}`); })); })
       .on('pointerleave', () => { tip.hide(); rule.attr('opacity', 0); });
   });
   dash.draw('comp-table', (el) => {
     const who = V.comp.map((n) => ABOUT.get(n)), F = V.comp.map(form), p = P(), inWk = (a) => a.slice(p.from - 1, p.to), tot = who.map((r) => d3.sum(inWk(r.pts)));
     const table = h('table', 'lg-t lg-cmp-t'), body = h('tbody');
-    table.append(h('thead', '', h('tr', '', h('th', '', ''), ...who.map((r, i) => { const dot = h('i', 'lg-dot'); dot.style.background = lineColor(i); return h('th', '', dot, r.player); }))), body);
+    table.append(h('thead', '', h('tr', '', h('th', '', ''), ...who.map((r, i) => h('th', '', h('span', 'lg-cmp-n', sample(i), r.player))))), body);
     // Bold marks the best on a line.
     const line = (t, vals, show, best) => { const ok = vals.filter((v) => v !== null), top = best && ok.length > 1 && d3.min(ok) !== d3.max(ok) ? d3.max(ok) : null;
       body.append(h('tr', '', h('th', '', t), ...vals.map((v, i) => h('td', v !== null && v === top ? 'lg-best' : '', v === null ? '\u2013' : show(v, i))))); };
