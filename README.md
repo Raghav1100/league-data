@@ -10,6 +10,8 @@ The dashboard for our Fantasy Premier League mini-league. It updates itself seve
 | `collect.py` | Gets the data from the public FPL API and checks every score |
 | `build.py` | Turns it into the tables the page draws |
 | `forecast.py` | Works out expected points for the next five gameweeks |
+| `model.json` | The trained model that `forecast.py` asks |
+| `training/` | How the model was trained and tested. Not part of the daily update, and the file paths need changing to run it elsewhere |
 | `site/` | The web page itself |
 | `data/` | The latest data, saved on every run |
 | `.github/workflows/update.yml` | The schedule |

@@ -97,7 +97,7 @@ def build():
     chip = {(w["manager"], w["gw"]): w["chip"] for w in t_weeks}
     carried = {m: [p["element"] for p in squad[m, last - 1 if chip[m, last] == "freehit" and last > 1 else last]] for m in teams}
     upcoming = [e["id"] for e in meta["events"] if e["id"] > last][:5]
-    t_forecast, ahead, strength = forecast.outlook(carried, upcoming, players, points, read("fixtures.json"), read("clubs.json"), name)
+    t_forecast, ahead, strength = forecast.outlook(carried, upcoming, players, points, read("fixtures.json"), read("clubs.json"), history, name)
     by_name = {n: i for i, n in name.items()}
     for row in t_players:
         row["next"] = ahead.get(by_name[row["player"]], [])
@@ -107,7 +107,7 @@ def build():
     league = {
         "info": {"last": last, "final": sorted(final), "built": datetime.now(timezone.utc).isoformat(timespec="minutes"),
                  "events": [{"id": e["id"], "deadline": e["deadline_time"]} for e in meta["events"]],
-                 "strength": strength, "codes": {name[i]: who[i]["code"] for i in shown}, "clubs": {p["club"]: p["team_code"] for p in players}, "test": forecast.backtest(players, points, read("fixtures.json"), read("clubs.json"), regulars, sorted(final))},
+                 "strength": strength, "codes": {name[i]: who[i]["code"] for i in shown}, "clubs": {p["club"]: p["team_code"] for p in players}, "test": forecast.backtest(players, points, read("fixtures.json"), read("clubs.json"), history, regulars, sorted(final))},
         "picks": t_picks, "players": t_players, "weeks": t_weeks, "transfers": t_transfers,
         "holdings": t_holdings, "priceMoves": t_moves, "forecast": t_forecast,
     }

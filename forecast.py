@@ -1,20 +1,21 @@
 """Expected points for the weeks ahead, using only what has already happened.
 
-For each player: how much he is likely to play, how often he shoots, creates, saves and defends,
-and how strong his next opponent is. Players with little data are pulled towards the average for their position.
+model.json was trained on every player in every match of four finished seasons (see training/). It learned how
+minutes, chances, points, price, ownership and the opponent turn into points. This file works out the same
+facts for today's players and asks the model. An injury or suspension then lowers the answer.
 """
+import json
 import math
 import re
 from collections import defaultdict
 from datetime import date
+from pathlib import Path
 
+MODEL = json.loads((Path(__file__).parent / "model.json").read_text(encoding="utf-8"))
 GOAL = {"GK": 10, "DEF": 6, "MID": 5, "FWD": 4}
-CLEAN = {"GK": 4, "DEF": 4, "MID": 1, "FWD": 0}
-DEFEND = {"GK": 999, "DEF": 10, "MID": 12, "FWD": 12}  # actions needed for the 2-point defensive bonus
-HOME = 1.12
-# Current form counts most: a match this many weeks ago weighs half as much as the latest one.
-PLAYER_FORM = 6
-TEAM_FORM = 6
+ORDER = {"GK": 0, "DEF": 1, "MID": 2, "FWD": 3}
+DEFEND = {"GK": 1e9, "DEF": 10, "MID": 12, "FWD": 12}  # actions needed for the 2-point defensive bonus
+HOME = 1.1
 MONTHS = {m: i + 1 for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split())}
 
 
@@ -44,27 +45,23 @@ def available(p, k, day, backs):
     return [0, .1, .2, .35, .5][min(k, 4)]  # no return date given
 
 
-
 def strengths(fixtures, points, club_of, upto):
     """Attack and defence of each club compared with the average, from goals and expected goals. Recent games count more."""
-    made = defaultdict(float)
+    made, games_in, done = defaultdict(float), defaultdict(int), [f for f in fixtures if f["event"] and f["event"] <= upto and f["finished"]]
     for g in range(1, upto + 1):
         for i, s in points[g].items():
             made[g, club_of.get(int(i))] += float(s["expected_goals"])
-    games_in = defaultdict(int)
-    done = [f for f in fixtures if f["event"] and f["event"] <= upto and f["finished"]]
     for f in done:
-        games_in[f["event"], f["team_h"]] += 1
-        games_in[f["event"], f["team_a"]] += 1
+        for side in ("team_h", "team_a"):
+            games_in[f["event"], f[side]] += 1
     rows = []
     for f in done:
-        for us, them, goals, home in ((f["team_h"], f["team_a"], f["team_h_score"], 1), (f["team_a"], f["team_h"], f["team_a_score"], 0)):
-            xg = made[f["event"], us] / games_in[f["event"], us]
-            rows.append((us, them, (.35 * goals + .65 * xg) / (HOME if home else 1 / HOME), .5 ** ((upto - f["event"]) / TEAM_FORM)))
+        for us, them, goals, edge in ((f["team_h"], f["team_a"], f["team_h_score"], HOME), (f["team_a"], f["team_h"], f["team_a_score"], 1 / HOME)):
+            rows.append((us, them, (.3 * goals + .7 * made[f["event"], us] / games_in[f["event"], us]) / edge, .5 ** ((upto - f["event"]) / 9)))
     mean = sum(r[2] * r[3] for r in rows) / sum(r[3] for r in rows)
     attack, defence = defaultdict(lambda: 1.0), defaultdict(lambda: 1.0)
-    for _ in range(6):
-        a, d = defaultdict(lambda: [5.0, 5.0]), defaultdict(lambda: [5.0, 5.0])
+    for _ in range(8):
+        a, d = defaultdict(lambda: [4.0, 4.0]), defaultdict(lambda: [4.0, 4.0])
         for us, them, made_, w in rows:
             a[us][0] += w * made_ / mean / defence[them]
             a[us][1] += w
@@ -75,77 +72,111 @@ def strengths(fixtures, points, club_of, upto):
     return attack, defence, mean
 
 
-def rates(players, points, upto, news=False):
-    """Each player's habits per 90 minutes, pulled towards the average for his position."""
-    seen, by_pos = {}, defaultdict(lambda: defaultdict(float))
-    for p in players:
-        t = defaultdict(float)
-        # For someone injured or banned, judge his usual minutes on the weeks before he dropped out.
-        until = last_played(p["id"], points, upto) if news and p["status"] in "is" else upto
-        for g in range(1, until + 1):
-            s, w = points[g].get(str(p["id"])), .5 ** ((until - g) / PLAYER_FORM)
-            recent = .5 ** ((until - g) / 2)
-            t["recent"] += recent
-            if not s or not s["minutes"]:
-                continue
-            n = s["minutes"] / 90
-            t["n"] += w * n
-            t["g"] += w * (.75 * float(s["expected_goals"]) + .25 * s["goals_scored"])
-            t["a"] += w * (.75 * float(s["expected_assists"]) + .25 * s["assists"])
-            t["s"] += w * s["saves"]
-            t["b"] += w * s["bonus"]
-            t["d"] += w * (s["defensive_contribution"] >= DEFEND[p["pos"]])
-            t["mins"] += recent * min(s["minutes"], 90)
-            t["on"] += recent
-            t["hour"] += recent * (s["minutes"] >= 60)
-        seen[p["id"]] = t
-        for k in "ngasbd":
-            by_pos[p["pos"]][k] += t[k]
-    out = {}
-    for p in players:
-        t, avg = seen[p["id"]], by_pos[p["pos"]]
-        r = {k: (t[k] + 4 * avg[k] / max(avg["n"], 1)) / (t["n"] + 4) for k in "gasbd"}
-        r.update(mins=t["mins"] / t["recent"] / 90, on=t["on"] / t["recent"], hour=t["hour"] / t["recent"])
-        out[p["id"]] = r
+def matches(p, club, points, fixtures, market, upto):
+    """Every match his club has played while he was there, oldest first, including the ones he missed."""
+    own, out = market.get(p["id"], {}), []
+    for g in range(1, upto + 1):
+        n = sum(1 for f in fixtures if f["event"] == g and club in (f["team_h"], f["team_a"]))
+        if not n or (own and str(g) not in own):
+            continue
+        s = points[g].get(str(p["id"]))
+        for _ in range(n):  # in a double gameweek his totals are shared between the matches
+            row = {k: float(s.get(k) or 0) / n for k in ("minutes", "starts", "total_points", "expected_goals", "expected_assists", "goals_scored", "assists",
+                                                          "saves", "bonus", "bps", "threat", "creativity", "defensive_contribution")} if s else defaultdict(float)
+            row["defend"] = 2 * (row["defensive_contribution"] >= DEFEND[p["pos"]])
+            row["base"] = row["total_points"] - row["defend"]  # defensive points are forecast separately
+            out.append(row)
     return out
 
 
-def one_game(p, r, club, rival, home, form):
+def habits(p, rows, market, teams_in, upto):
+    """The facts about a player that the model looks at."""
+    n = len(rows)
+    mins = [r["minutes"] for r in rows]
+    fade = lambda half: [.5 ** ((n - 1 - i) / half) for i in range(n)]
+    f = {"pos": ORDER[p["pos"]], "nmatch": n}
+    for half, tag in ((1.5, "1"), (4, "4"), (10, "10")):
+        w = fade(half)
+        f["m" + tag] = sum(a * min(m, 90) for a, m in zip(w, mins)) / sum(w) / 90
+        f["s" + tag] = sum(a * r["starts"] for a, r in zip(w, rows)) / sum(w)
+    played = [r for r in rows if r["minutes"] > 0]
+    c = len(played)
+    for half, tag, keys in ((4, "4", {"xg": "expected_goals", "xa": "expected_assists", "pt": "base", "bps": "bps"}),
+                            (14, "14", {"xg": "expected_goals", "xa": "expected_assists", "pt": "base", "bps": "bps", "g": "goals_scored", "a": "assists",
+                                        "sv": "saves", "bon": "bonus", "thr": "threat", "cre": "creativity"})):
+        w = [.5 ** ((c - 1 - i) / half) for i in range(c)]
+        f["n" + tag] = sum(a * r["minutes"] / 90 for a, r in zip(w, played))
+        for k, name in keys.items():
+            f[k + tag] = sum(a * r[name] for a, r in zip(w, played)) / (f["n" + tag] + 1.5)
+    f["sixty"] = sum(a * (r["minutes"] >= 60) for a, r in zip(w, played)) / sum(w)
+    f["mpp"] = sum(a * min(r["minutes"], 90) for a, r in zip(w, played)) / sum(w) / 90
+    f["dcr"] = sum(a * r["defend"] for a, r in zip(w, played)) / (sum(w) + 3)
+    for i, k in enumerate(("l1", "l2", "l3"), 1):
+        f[k] = mins[-i] / 90 if n >= i else math.nan
+    f["since"] = next(i for i, m in enumerate(reversed(mins)) if m > 0)
+    f["ppg"] = sum(r["base"] for r in rows) / n
+    seen = sorted((int(g), v) for g, v in market.get(p["id"], {}).items() if int(g) <= upto)
+    if seen:
+        cost = [v["price"] / 10 for _, v in seen]
+        share = [v["selected"] / teams_in[g] for g, v in seen]
+    else:
+        cost, share = [p["now_cost"] / 10], [float(p["selected_by_percent"]) / 100]
+    f.update(price=cost[-1], pricech=cost[-1] - cost[0], own=math.log(share[-1] + 1e-4), owntrend=math.log((share[-1] + 1e-4) / (share[max(0, len(share) - 5)] + 1e-4)))
+    return f
+
+
+def walk(tree, x):
+    while isinstance(tree, list):
+        v = x[tree[0]]
+        tree = tree[3] if (tree[2] if v != v else v <= tree[1]) else tree[4]
+    return tree
+
+
+def one_game(f, k, club, rival, home, form):
+    """Ask the model about one match, k weeks from now."""
     attack, defence, mean = form
-    boost = attack[club] * defence[rival] * (HOME if home else 1 / HOME)
-    ours, theirs = boost / attack[club], mean * attack[rival] * defence[club] * (1 / HOME if home else HOME)
-    pos, m = p["pos"], r["mins"]
-    total = r["on"] + r["hour"] + m * ours * (r["g"] * GOAL[pos] + r["a"] * 3)
-    total += r["hour"] * math.exp(-theirs) * CLEAN[pos]
-    if pos in ("GK", "DEF"):
-        total -= m * max(0, theirs - .55) * .45
-    return total + m * (r["s"] / 3 * (.5 + .5 * theirs / mean) + r["b"] * ours ** .5 + 2 * r["d"])
+    edge = HOME if home else 1 / HOME
+    f = {**f, "h": k, "home": home, "us": mean * attack[club] * defence[rival] * edge, "them": mean * attack[rival] * defence[club] / edge,
+         "att": attack[club], "def": defence[club], "oatt": attack[rival], "odef": defence[rival]}
+    f["cs"] = math.exp(-f["them"])
+    x = [f[n] for n in MODEL["features"]]
+    trees = sum(walk(t, x) for t in MODEL["trees"])
+    flat = {n: 0 if v != v else v for n, v in f.items()}
+    flat["xgi_us"] = (flat["xg14"] * 5 + flat["xa14"] * 3) * flat["us"] * flat["m4"]
+    flat.update({f"{f['pos']}{n}": flat[n] for n in MODEL["by_position"]})
+    line = sum(w * (1 if n == "start" else flat.get(n, 0)) for n, w in MODEL["line"].items())
+    return .5 * trees + .5 * line + (sum(walk(t, x) for t in MODEL["defence_trees"]) if f["pos"] else 0)
 
 
-def predict(ids, weeks, players, points, fixtures, clubs, upto, news):
+def predict(ids, weeks, players, points, fixtures, clubs, market, upto, news):
     club_id = {short: int(i) for i, short in clubs.items()}
     club_of = {p["id"]: club_id[p["club"]] for p in players}
-    form, habit = strengths(fixtures, points, club_of, upto), rates(players, points, upto, news)
-    backs = {}
-    out = {}
+    form = strengths(fixtures, points, club_of, upto)
+    teams_in = {g: sum(market[p["id"]].get(str(g), {}).get("selected", 0) for p in players if p["pos"] == "GK" and p["id"] in market) / 2 for g in range(1, upto + 1)}
+    backs, out = {}, {}
     for p in players:
         if p["id"] not in ids:
             continue
+        club = club_of[p["id"]]
+        # For someone injured or banned, judge him on the weeks before he dropped out.
+        until = last_played(p["id"], points, upto) if news and p["status"] in "is" else upto
+        rows = matches(p, club, points, fixtures, market, until)
+        f = habits(p, rows, market, teams_in, upto) if any(r["minutes"] for r in rows) else None
         for k, g in enumerate(weeks):
-            games = [(f["team_a"], 1) if f["team_h"] == club_of[p["id"]] else (f["team_h"], 0) for f in fixtures
-                     if f["event"] == g and club_of[p["id"]] in (f["team_h"], f["team_a"])]
-            days = [f["kickoff_time"][:10] for f in fixtures if f["event"] == g and f["kickoff_time"] and club_of[p["id"]] in (f["team_h"], f["team_a"])]
+            mine = [x for x in fixtures if x["event"] == g and club in (x["team_h"], x["team_a"])]
+            days = [x["kickoff_time"][:10] for x in mine if x["kickoff_time"]]
             ready = available(p, k, date.fromisoformat(min(days)), backs) if news and days else 1
-            out[p["id"], g] = ready * sum(one_game(p, habit[p["id"]], club_of[p["id"]], rival, home, form) for rival, home in games)
+            total = sum(max(0, one_game(f, min(k + 1, 5), club, x["team_a"] if x["team_h"] == club else x["team_h"], int(x["team_h"] == club), form)) for x in mine) if f and ready else 0
+            out[p["id"], g] = ready * total
     return out
 
 
-def scale(players, points, fixtures, clubs, upto):
+def scale(players, points, fixtures, clubs, market, upto):
     """How far earlier forecasts ran too high or too low, so the next ones can be corrected."""
     said = got = 0
     for g in range(max(5, upto - 7), upto + 1):
         regular = {p["id"] for p in players if points[g - 1].get(str(p["id"]), {}).get("minutes", 0) >= 60}
-        for (i, _), v in predict(regular, [g], players, points, fixtures, clubs, g - 1, False).items():
+        for (i, _), v in predict(regular, [g], players, points, fixtures, clubs, market, g - 1, False).items():
             said, got = said + v, got + points[g].get(str(i), {}).get("total_points", 0)
     return got / said if said else 1
 
@@ -155,13 +186,13 @@ def settled_week(points, fixtures):
     return max(g for g in points if all(f["finished"] for f in fixtures if f["event"] == g))
 
 
-def outlook(squads, weeks, players, points, fixtures, clubs, name):
+def outlook(squads, weeks, players, points, fixtures, clubs, market, name):
     """Expected points for each squad, and for every player shown, with his opponents."""
     if not weeks:
         return [], {}, {}
     upto = settled_week(points, fixtures)
-    fix = scale(players, points, fixtures, clubs, upto)
-    xp = {k: v * fix for k, v in predict(set(name), weeks, players, points, fixtures, clubs, upto, True).items()}
+    fix = scale(players, points, fixtures, clubs, market, upto)
+    xp = {k: v * fix for k, v in predict(set(name), weeks, players, points, fixtures, clubs, market, upto, True).items()}
     who, rows = {p["id"]: p for p in players}, []
     for m, squad in squads.items():
         for g in weeks:
@@ -184,12 +215,12 @@ def outlook(squads, weeks, players, points, fixtures, clubs, name):
     return rows, ahead, {short: [round(attack[int(c)], 2), round(defence[int(c)], 2)] for c, short in clubs.items()}
 
 
-def backtest(players, points, fixtures, clubs, shown, final):
+def backtest(players, points, fixtures, clubs, market, shown, final):
     """Replay past weeks with only the data available then, against simply using each player's average."""
     miss = plain = n = 0
     for g in [g for g in final if g >= 7][-10:]:
-        fix = scale(players, points, fixtures, clubs, g - 1)
-        for (i, _), v in predict(shown, [g], players, points, fixtures, clubs, g - 1, False).items():
+        fix = scale(players, points, fixtures, clubs, market, g - 1)
+        for (i, _), v in predict(shown, [g], players, points, fixtures, clubs, market, g - 1, False).items():
             past = [points[w][str(i)]["total_points"] for w in range(1, g) if str(i) in points[w]]
             if not points[g - 1].get(str(i)) or not past:
                 continue

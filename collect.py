@@ -59,7 +59,8 @@ def tidy_live(live):
         if s["minutes"] or s["total_points"]:
             out[str(p["id"])] = {k: s.get(k, 0) for k in (
                 "total_points", "minutes", "goals_scored", "assists", "clean_sheets", "saves", "bonus",
-                "expected_goals", "expected_assists", "expected_goals_conceded", "defensive_contribution")}
+                "expected_goals", "expected_assists", "expected_goals_conceded", "defensive_contribution",
+                "starts", "bps", "threat", "creativity")}
     return out
 
 
@@ -96,8 +97,9 @@ def main():
     for e in started:
         gw = str(e["id"])
         have = (DATA / "points" / f"{gw}.json").exists() and all(gw in teams.get(m, {}) for m in MANAGERS)
-        if e["id"] in settled and have:
-            points[gw] = load(f"points/{gw}.json", {})
+        saved = load(f"points/{gw}.json", {})
+        if e["id"] in settled and have and all("bps" in s for s in saved.values()):
+            points[gw] = saved
             continue
         print("Gameweek", gw)
         points[gw] = tidy_live(get(f"event/{gw}/live"))
