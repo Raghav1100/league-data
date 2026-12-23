@@ -10,6 +10,9 @@ import forecast
 
 HERE = Path(__file__).parent
 DATA = HERE / "data"
+# What to keep for each player and week, under short names.
+STATS = {"mins": "minutes", "g": "goals_scored", "a": "assists", "xg": "expected_goals", "xa": "expected_assists",
+         "cs": "clean_sheets", "dc": "defensive_contribution", "sv": "saves", "bn": "bonus"}
 
 
 def read(name):
@@ -60,12 +63,12 @@ def build():
     scored = lambda i, g: points[g].get(str(i), {}).get("total_points", 0)
     played = lambda i, g: int(points[g].get(str(i), {}).get("minutes", 0) > 0)
 
-    chance = lambda i, g: sum(float(points[g].get(str(i), {}).get(k, 0)) for k in ("expected_goals", "expected_assists"))
+    stat = lambda i, g, k: round(float(points[g].get(str(i), {}).get(k, 0)), 2) if k.startswith("expected") else points[g].get(str(i), {}).get(k, 0)
 
     # One line per player, with a value for each week, to keep the file small. The page unpacks it.
     t_players = [{**about(i), "pts": [scored(i, g) for g in weeks_so_far], "played": [played(i, g) for g in weeks_so_far],
                   "cost": [price(i, g) / 10 for g in weeks_so_far], "owned": [owned_by(i, g) for g in weeks_so_far],
-                  "xgi": [round(chance(i, g), 2) for g in weeks_so_far], "news": who[i]["news"] or ""} for i in sorted(shown)]
+                  **{short: [stat(i, g, full) for g in weeks_so_far] for short, full in STATS.items()}, "news": who[i]["news"] or ""} for i in sorted(shown)]
 
     t_picks, t_weeks = [], []
     for m in teams:

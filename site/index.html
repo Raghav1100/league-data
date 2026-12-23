@@ -146,8 +146,10 @@
       <select class="dash-select lg-pick" data-draw="comp-pick" aria-label="Add a player to compare"></select>
     </div>
     <div class="lg-cmps" data-draw="comp-names"></div>
-    <div class="lg-tools"><span class="lg-seg" role="group" aria-label="What the chart shows"><button type="button" data-view="look=form">Form</button><button type="button" data-view="look=chances">Chances</button><button type="button" data-view="look=total">Total points</button><button type="button" data-view="look=cost">Price</button><button type="button" data-view="look=owned">Ownership</button></span></div>
+    <div class="lg-tools"><select class="dash-select" data-draw="comp-look" aria-label="What to compare"></select>
+      <span class="lg-seg" role="group" aria-label="How to show it" data-draw="comp-mode"><button type="button" data-view="mode=avg">Recent average</button><button type="button" data-view="mode=week">Each week</button><button type="button" data-view="mode=sum">Added up</button></span></div>
     <div class="lg-panel" data-draw="comp-chart"></div>
+    <div class="lg-tools"><span class="lg-seg" role="group" aria-label="Totals or per match"><button type="button" data-view="per=total">Totals</button><button type="button" data-view="per=match">Per match</button></span></div>
     <div class="lg-panel lg-scroll" data-draw="comp-table"></div>
   </section>
 

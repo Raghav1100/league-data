@@ -2,7 +2,7 @@ function start(LEAGUE) {
 // The dashboard. First a small engine: tables, calculations made from them, and drawings that follow the controls.
 const INFO = LEAGUE.info;
 // One row per player and week, unpacked from the one line per player in the file.
-LEAGUE.points = LEAGUE.players.flatMap(({ pts, played, cost, owned, ...who }) => pts.map((p, i) => ({ ...who, gw: i + 1, pts: p, played: played[i], cost: cost[i], owned: owned[i] })));
+LEAGUE.points = LEAGUE.players.flatMap(({ pts, played, cost, owned, player, club, pos, price }) => pts.map((p, i) => ({ player, club, pos, price, gw: i + 1, pts: p, played: played[i], cost: cost[i], owned: owned[i] })));
 window.dash = (() => {
   const made = {}, drawn = {}, watchers = [], kept = new WeakMap();
   let params = {}, cache = {};
@@ -539,7 +539,7 @@ window.dash = (() => {
   const P = window.LGP;
   const LAST = INFO.last, LIVE = !INFO.final.includes(LAST), TBC = (g) => !INFO.final.includes(g);
   // What only changes one drawing lives here; what changes a calc goes through dash.setParams.
-  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'form', comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
+  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'pts', mode: 'avg', per: 'total', comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
   const paint = (n, m) => { n.style.setProperty('--mgr', colorOf(m)); n.style.setProperty('--ink', inkOn(colorOf(m))); };
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const GOOD = 'var(--lg-up)', BAD = 'var(--lg-down)';
@@ -569,7 +569,7 @@ window.dash = (() => {
   }));
   each('#dash-root [data-select]', (s) => s.addEventListener('change', () => dash.setParams({ [s.dataset.select]: s.value })));
   each('#dash-root [data-view]', (b) => b.addEventListener('click', () => {
-    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', look: 'comp-chart', cpos: 'comp-pick' }[k]);
+    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', mode: 'comp-chart', per: 'comp-table', cpos: 'comp-pick' }[k]);
   }));
   const drawTeam = () => { sync(); ['team-week', 'week-line', 'team-pitch', 'week-why', 'week-stars'].forEach((n) => dash.draw(n)); };
   const stop = () => { clearInterval(V.timer); V.timer = null; };
@@ -1041,7 +1041,7 @@ window.dash = (() => {
   // The names left after the position, club and owner filters.
   // Typing "odegaard" finds Ødegaard, and "gross" finds Groß.
   const plain = (t) => t.toLowerCase().replace(/ø/g, 'o').replace(/ß/g, 'ss').replace(/æ/g, 'ae').replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/ı/g, 'i').normalize('NFD').replace(/[^a-z0-9 ]/g, '');
-  const LIST = LEAGUE.players.map((r) => ({ ...r, key: plain(r.player), total: d3.sum(r.pts) }));
+  const LIST = LEAGUE.players.map((r) => ({ ...r, key: plain(r.player), total: d3.sum(r.pts), ga: r.g.map((v, i) => v + r.a[i]), xgi: r.xg.map((v, i) => +(v + r.xa[i]).toFixed(2)) }));
   const TOTAL = new Map(LIST.map((r) => [r.player, r.total]));
   each('#dash-root [data-find]', (n) => n.addEventListener('input', () => { V.pname = plain(n.value.trim()); refilter(); }));
   function pool(pos = V.ppos, club = V.pclub, who = V.pwho, name = V.pname) {
@@ -1154,28 +1154,38 @@ window.dash = (() => {
       c.style.setProperty('--line', lineColor(i)); return c;
     }));
   });
+  // Everything the chart can show: group, name, what it means, decimals for a single week, and who it is for.
   const LOOK = {
-    form: { t: 'Average points over the last four weeks he played', f: (v) => num(v, 1), roll: (r, i) => r.pts[i], played: true },
-    chances: { t: 'Average expected goals plus assists over the last four weeks he played', f: (v) => num(v, 2), roll: (r, i) => r.xgi[i], played: true },
-    total: { t: 'Points added up over the weeks chosen', f: (v) => num(v, 0) },
-    cost: { t: 'Price gained or lost since the first week chosen', f: (v) => (v ? money(v) : '\u00A30'), get: (r, i, from) => +(r.cost[i] - r.cost[from]).toFixed(1) },
-    owned: { t: 'Share of all managers who own him', f: (v) => share(v), get: (r, i) => r.owned[i] }
+    pts: ['Points', 'Points', 'Fantasy points', 0],
+    g: ['Attack', 'Goals', 'Goals scored', 0], a: ['Attack', 'Assists', 'Assists', 0], ga: ['Attack', 'Goals + assists', 'Goals and assists together', 0],
+    xg: ['Attack', 'xG', 'Expected goals: how many his shots would usually bring', 2], xa: ['Attack', 'xA', 'Expected assists: how many his passes would usually bring', 2], xgi: ['Attack', 'xG + xA', 'Expected goals and assists together', 2],
+    cs: ['Defense', 'Clean sheets', 'Clean sheets, given after at least 60 minutes', 0], dc: ['Defense', 'Defensive contributions', 'Tackles, blocks, interceptions and clearances, plus recoveries for midfielders and forwards. A defender needs 10 in a match for 2 extra points, others need 12', 0], sv: ['Defense', 'Saves', 'Saves', 0],
+    bn: ['Other', 'Bonus points', 'Bonus points', 0], mins: ['Other', 'Minutes', 'Minutes played', 0], cost: ['Other', 'Price', 'Price gained or lost since the first week chosen', 1], owned: ['Other', 'Ownership', 'Share of all managers who own him', 0]
   };
+  const steady = () => V.look === 'cost' || V.look === 'owned';
+  dash.draw('comp-look', (sel) => {
+    if (!sel.options.length) for (const [group, items] of d3.group(Object.entries(LOOK), ([, m]) => m[0])) { const g = document.createElement('optgroup'); g.label = group; g.append(...items.map(([k, m]) => new Option(m[1], k))); sel.append(g); }
+    sel.value = V.look; sel.onchange = () => { V.look = sel.value; dash.draw('comp-mode'); dash.draw('comp-chart'); };
+  });
+  dash.draw('comp-mode', (el) => { el.hidden = steady(); });
   dash.draw('comp-chart', (el) => {
-    const L = LOOK[V.look], p = P(), gws = d3.range(p.from, p.to + 1); el.replaceChildren();
-    el.append(h('p', 'lg-note', L.t + '.'));
-    const lines = V.comp.map((name, k) => { const r = ABOUT.get(name); let run = 0;
-      return { name, k, pts: gws.map((g) => { const i = g - 1; let v;
-        if (V.look === 'total') v = run += r.pts[i]; else if (L.roll) { const w = d3.range(Math.max(p.from - 1, i - 3), i + 1).filter((j) => r.played[j]); v = w.length ? d3.mean(w, (j) => L.roll(r, j)) : null; } else v = r.owned[i] ? L.get(r, i, p.from - 1) : null;
+    const [, , what, dp] = LOOK[V.look], k = V.look, avg = V.mode === 'avg', p = P(), gws = d3.range(p.from, p.to + 1); el.replaceChildren();
+    const show = k === 'cost' ? (v) => (v ? money(v) : '\u00A30') : k === 'owned' ? share : (v) => num(v, avg ? (k === 'mins' ? 0 : dp === 2 || 'g a ga cs bn'.split(' ').includes(k) ? 2 : 1) : dp);
+    el.append(h('p', 'lg-note', what + (steady() ? '.' : { avg: '. Average of the last four weeks he played.', week: '. Each week on its own.', sum: '. Added up over the weeks chosen.' }[V.mode])));
+    const lines = V.comp.map((name, n) => { const r = ABOUT.get(name); let run = 0;
+      return { name, k: n, pts: gws.map((g) => { const i = g - 1; let v;
+        if (k === 'cost') v = r.owned[i] ? +(r.cost[i] - r.cost[p.from - 1]).toFixed(1) : null; else if (k === 'owned') v = r.owned[i] || null;
+        else if (V.mode === 'sum') v = run += r[k][i]; else if (V.mode === 'week') v = r.played[i] ? r[k][i] : null;
+        else { const w = d3.range(Math.max(p.from - 1, i - 3), i + 1).filter((q) => r.played[q]); v = w.length ? d3.mean(w, (q) => r[k][q]) : null; }
         return { g, v }; }) }; });
     const all = lines.flatMap((l) => l.pts.map((q) => q.v)).filter((v) => v !== null); if (!all.length) { el.append(h('p', 'lg-note', 'None of them played in these weeks.')); return; }
     const box = h('div', 'lg-chart'); el.append(box);
-    const W = Math.max(260, box.clientWidth), H = Math.max(250, Math.min(330, Math.round(W * .34))), svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `${L.t}: ${V.comp.join(', ')}`); box.append(svg.node());
+    const W = Math.max(260, box.clientWidth), H = Math.max(250, Math.min(330, Math.round(W * .34))), svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `${LOOK[k][1]}: ${V.comp.join(', ')}`); box.append(svg.node());
     const wide = (t, z) => { const n = svg.append('text').attr('font-size', z).attr('font-weight', 600).text(t), w = n.node().getComputedTextLength(); n.remove(); return w; };
-    const lo = Math.min(0, d3.min(all)), y = d3.scaleLinear().domain([lo, Math.max(d3.max(all), lo + ({ chances: .4, cost: .4 }[V.look] || 1))]).nice(4), ticks = y.ticks(4);
-    const ends = lines.map((l) => ({ l, q: [...l.pts].reverse().find((q) => q.v !== null) })).filter((e) => e.q), small = W < 520, tag = (e) => (small ? e.l.name : `${e.l.name} ${L.f(e.q.v)}`);
-    const left = d3.max(ticks, (t) => wide(L.f(t), 12)) + 12, right = Math.min(W * .36, d3.max(ends, (e) => wide(tag(e), 13)) + 20), x = d3.scaleLinear().domain(gws.length > 1 ? d3.extent(gws) : [gws[0] - 1, gws[0] + 1]).range([left + 6, W - right]); y.range([H - 28, 12]);
-    for (const t of ticks) { svg.append('line').attr('x1', left).attr('x2', W - right).attr('y1', y(t)).attr('y2', y(t)).attr('stroke', 'var(--cds-chart-grid)'); label(svg.append('text')).attr('x', left - 8).attr('y', y(t)).attr('dy', '.35em').attr('text-anchor', 'end').text(L.f(t)); }
+    const lo = Math.min(0, d3.min(all)), y = d3.scaleLinear().domain([lo, Math.max(d3.max(all), lo + (k === 'cost' || (avg && dp === 2) ? .4 : 1))]).nice(4), axis = (t) => (k === 'cost' ? show(t) : k === 'owned' ? t + '%' : String(t)), ticks = y.ticks(4).filter((t) => dp || avg || steady() || Number.isInteger(t));
+    const ends = lines.map((l) => ({ l, q: [...l.pts].reverse().find((q) => q.v !== null) })).filter((e) => e.q), small = W < 520, tag = (e) => (small ? e.l.name : `${e.l.name} ${show(e.q.v)}`);
+    const left = d3.max(ticks, (t) => wide(axis(t), 12)) + 12, right = Math.min(W * .36, d3.max(ends, (e) => wide(tag(e), 13)) + 20), x = d3.scaleLinear().domain(gws.length > 1 ? d3.extent(gws) : [gws[0] - 1, gws[0] + 1]).range([left + 6, W - right]); y.range([H - 28, 12]);
+    for (const t of ticks) { svg.append('line').attr('x1', left).attr('x2', W - right).attr('y1', y(t)).attr('y2', y(t)).attr('stroke', 'var(--cds-chart-grid)'); label(svg.append('text')).attr('x', left - 8).attr('y', y(t)).attr('dy', '.35em').attr('text-anchor', 'end').text(axis(t)); }
     const every = Math.ceil(gws.length / Math.max(3, Math.floor((W - left - right) / 46)));
     gws.filter((_, i) => (gws.length - 1 - i) % every === 0).forEach((g) => label(svg.append('text')).attr('x', x(g)).attr('y', H - 7).attr('text-anchor', 'middle').text(g));
     const rule = svg.append('line').attr('y1', 12).attr('y2', H - 28).attr('stroke', 'var(--cds-chart-reference)').attr('opacity', 0);
@@ -1190,7 +1200,7 @@ window.dash = (() => {
     svg.append('rect').attr('x', left).attr('width', W - left).attr('height', H).attr('fill', 'transparent').on('pointermove', (ev) => { const g = d3.least(gws, (n) => Math.abs(x(n) - d3.pointer(ev)[0]));
       rule.attr('x1', x(g)).attr('x2', x(g)).attr('opacity', 1);
       tip.show(x(g) + (x(g) > W / 2 ? -110 : 110), 120, h('div', 'lg-tip-h', `Gameweek ${g}`), ...lines.map((l) => { const r = ABOUT.get(l.name), v = l.pts.find((q) => q.g === g).v, dot = sample(l.k);
-        return tr(h('span', 'lg-tip-m', dot, l.name), `${v === null ? 'not playing' : L.f(v)}${L.roll ? (r.played[g - 1] ? ` (${V.look === 'form' ? r.pts[g - 1] : num(r.xgi[g - 1], 2)} that week)` : ' (did not play)') : ''}`); })); })
+        return tr(h('span', 'lg-tip-m', dot, l.name), v === null ? 'did not play' : avg && !steady() ? `${show(v)} (${r.played[g - 1] ? `${num(r[k][g - 1], dp)} that week` : 'did not play'})` : show(v)); })); })
       .on('pointerleave', () => { tip.hide(); rule.attr('opacity', 0); });
   });
   dash.draw('comp-table', (el) => {
@@ -1210,8 +1220,14 @@ window.dash = (() => {
     line('Last five matches', F.map((f) => f.now), (v) => num(v, 1), true);
     line('Form', F, (f) => formTag(f));
     line('Points per \u00A31.0m', who.map((r, i) => tot[i] / r.price), (v) => num(v, 1), true);
-    line('Goals and assists expected, last five', F.map((f) => f.xNow), (v) => num(v, 2), true);
     line(`Played in the last ${F[0].of}`, F.map((f) => f.recent), (v) => `${v} of ${F[0].of}`, true);
+    // Season numbers that suit the positions on show, in total or per match.
+    const per = V.per === 'match', isGk = (r) => r.pos === 'GK', field = !who.every(isGk);
+    head(per ? 'Numbers per match played' : 'Numbers in the weeks chosen');
+    for (const [k, on] of [['g', field], ['a', field], ['ga', field], ['xg', field], ['xa', field], ['xgi', field], ['cs', who.some((r) => r.pos !== 'FWD')], ['dc', field], ['sv', who.some(isGk)], ['bn', true], ['mins', true]]) {
+      if (!on) continue;
+      line(LOOK[k][1], who.map((r, i) => { const t = d3.sum(inWk(r[k])); return per ? (F[i].matches ? t / F[i].matches : null) : t; }), (v) => num(v, k === 'mins' ? 0 : per ? (k === 'dc' || k === 'sv' ? 1 : 2) : LOOK[k][3]), true);
+    }
     if (who[0].next.length) {
       head('What is next, with expected points');
       who[0].next.forEach((n, k) => { const best = d3.max(who, (r) => r.next[k].xp); body.append(h('tr', '', h('th', '', `Gameweek ${n.gw}`), ...who.map((r) => h('td', who.length > 1 && r.next[k].xp === best ? 'lg-best' : '', fixtureCell(r.next[k]))))); });
@@ -1274,6 +1290,8 @@ window.dash = (() => {
         ...ORDER.map((m) => { const q = pk.find((z) => z.manager === m && +z.gw === +r.gw); return tr(h('span', 'lg-tip-m', miniShirt(m, 14), m), !q ? 'not owned' : +q.mult > 1 ? 'captained' : +q.mult ? 'started' : 'benched'); }), tr('Price', pounds(+r.cost)), tr('Owned by', `${num(r.owned, 1)}% of managers`)))
       .on('pointerleave', () => tip.hide()).on('click', () => openWeek(+r.gw));
     el.append(h('div', 'lg-legend', h('span', '', h('i', 'fill'), 'Started'), h('span', '', h('i', 'line'), 'Benched'), h('span', '', h('i', 'none'), 'Not owned'), h('span', '', 'C is captain. The number at the end is what he earned for that manager all season.')));
+    const him = ABOUT.get(V.player), got = (k) => num(d3.sum(him[k].slice(p.from - 1, p.to)), LOOK[k][3]);
+    el.append(h('div', 'lg-line5', ...(him.pos === 'GK' ? ['sv', 'cs', 'bn', 'mins'] : him.pos === 'FWD' ? ['g', 'a', 'xg', 'xa', 'dc', 'bn', 'mins'] : ['g', 'a', 'xg', 'xa', 'cs', 'dc', 'bn', 'mins']).map((k) => h('div', '', h('b', '', got(k)), h('span', '', k === 'dc' ? 'Def. contributions' : LOOK[k][1])))));
     const nx = ahead(V.player); if (nx) el.append(nx);
   });
 
