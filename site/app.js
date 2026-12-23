@@ -574,7 +574,7 @@ window.dash = (() => {
   const P = window.LGP;
   const LAST = INFO.last, LIVE = !INFO.final.includes(LAST), TBC = (g) => !INFO.final.includes(g);
   // What only changes one drawing lives here; what changes a calc goes through dash.setParams.
-  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'pts', mode: 'avg', per: 'total', peer: ORDER[0], mate: '', room: '0.5', rank: 'last', moves: '1', span: '3', view: 'stats', within: 'price', whole: false, comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
+  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'pts', mode: 'avg', per: 'total', peer: ORDER[0], mate: '', room: '0.5', rank: 'last', moves: '1', span: '3', view: 'stats', within: 'price', elite: '1000', whole: false, comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
   const paint = (n, m) => { n.style.setProperty('--mgr', colorOf(m)); n.style.setProperty('--ink', inkOn(colorOf(m))); };
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const GOOD = 'var(--lg-up)', BAD = 'var(--lg-down)';
@@ -604,7 +604,7 @@ window.dash = (() => {
   }));
   each('#dash-root [data-select]', (s) => s.addEventListener('change', () => dash.setParams({ [s.dataset.select]: s.value })));
   each('#dash-root [data-view]', (b) => b.addEventListener('click', () => {
-    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else if (k === 'view') dash.draw('peer-table'); else if (k === 'moves' || k === 'span') drawIdeas(); else if (k === 'peer' || k === 'room' || k === 'rank') { if (k === 'rank') { V.view = v.startsWith('next') ? 'ahead' : 'stats'; sync(); } if (k === 'peer') { V.mate = ''; try { localStorage.setItem(TEAMKEY, v); } catch { /* lasts for this visit only */ } } drawPeers(); } else if (k === 'within') { dash.draw('player-panel'); dash.draw('comp-names'); } else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', mode: 'comp-chart', per: 'comp-table', cpos: 'comp-pick' }[k]);
+    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else if (k === 'view') dash.draw('peer-table'); else if (k === 'moves' || k === 'span') drawIdeas(); else if (k === 'peer' || k === 'room' || k === 'rank') { if (k === 'rank') { V.view = v.startsWith('next') ? 'ahead' : 'stats'; sync(); } if (k === 'peer') { V.mate = ''; try { localStorage.setItem(TEAMKEY, v); } catch { /* lasts for this visit only */ } } drawPeers(); } else if (k === 'elite') drawOutside(); else if (k === 'within') { dash.draw('player-panel'); dash.draw('comp-names'); } else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', mode: 'comp-chart', per: 'comp-table', cpos: 'comp-pick' }[k]);
   }));
   const drawTeam = () => { sync(); ['team-week', 'week-line', 'team-pitch', 'week-why', 'week-stars'].forEach((n) => dash.draw(n)); };
   const stop = () => { clearInterval(V.timer); V.timer = null; };
@@ -1188,6 +1188,54 @@ window.dash = (() => {
     c.title = n.vs.map(([o]) => { const [a, d] = INFO.strength[o], word = (v, up, down) => (v >= 1.08 ? up : v <= .92 ? down : 'an average'); return `${o}: ${word(a, 'a strong', 'a weak')} attack, ${word(d, 'a leaky', 'a tight')} defense`; }).join('; ');
     const k = tint(c, n, pos); if (k) c.title += `. ${HARD[k][0].toUpperCase() + HARD[k].slice(1)} for his position`; return c;
   }
+  // ---- what the best managers in the world, everyone else and the experts are doing -------------------------
+  const TOP = INFO.top?.groups || {}, CROWD = INFO.crowd || {}, OPINIONS = INFO.experts || [], elite = () => TOP[V.elite] || {}, eliteName = () => (V.elite === '100' ? 'top 100' : 'top 1,000');
+  const netCrowd = (n) => (CROWD[n] ? CROWD[n][0] - CROWD[n][1] : 0), short = (v) => (Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}k` : String(v));
+  const said = (n) => ({ yes: OPINIONS.filter((e) => e.buy.includes(n)).length, no: OPINIONS.filter((e) => e.sell.includes(n)).length, wait: OPINIONS.filter((e) => e.wait.includes(n)).length });
+  const SIGNS = ['Top managers own him', 'Top managers buying', 'Everyone buying', 'Experts', 'Our forecast'];
+  // Five yes or no questions about a player. "side" 1 asks for reasons to buy, -1 for reasons to sell.
+  function signs(r, side) {
+    const g = elite(), n = r.player, own = g.owned?.[n] || 0, net = (g.bought?.[n] || 0) - (g.sold?.[n] || 0), all = Object.keys(CROWD).map(netCrowd).sort((a, b) => b - a), x = said(n), same = LIST.filter((q) => q.pos === r.pos).map(soon(3)).sort((a, b) => b - a), near = LIST.filter((q) => q.pos === r.pos && Math.abs(q.price - r.price) <= .51).map(soon(3)), mine = soon(3)(r);
+    const views = x.yes - x.no - x.wait;
+    return { own, net, crowd: netCrowd(n), x, mine, on: side > 0
+      ? [own >= 40, net >= 2, netCrowd(n) > 0 && netCrowd(n) >= all[14], views >= 2, mine >= same[Math.min(same.length - 1, r.pos === 'GK' ? 4 : 11)]]
+      : [own < 15, net <= -2, netCrowd(n) < 0 && netCrowd(n) <= all[all.length - 15], x.no > x.yes, near.filter((v) => v > mine + 1e-9).length >= near.length / 2] };
+  }
+  dash.draw('top-note', (el) => { el.textContent = INFO.top?.gw ? `The managers ranked highest in the world after gameweek ${INFO.top.gw}. FPL only shows their teams and moves once a deadline has passed, so these are their gameweek ${INFO.top.gw} choices. Being ranked right after it, they lean towards players who had just scored.` : 'The top managers will show here after the next finished gameweek.'; });
+  function signTable(side) { return (el) => {
+    el.replaceChildren(); if (!INFO.top?.gw || !LIST[0].next.length) return;
+    const mine = new Set(squadNow(V.peer).map((r) => r.player)), hurt = (r) => r.news && r.next[0].xp < .5;
+    const list = LIST.filter((r) => (side > 0 ? !mine.has(r.player) && !hurt(r) : mine.has(r.player))).map((r) => ({ r, s: signs(r, side) })).map((q) => ({ ...q, n: q.s.on.filter(Boolean).length }))
+      .filter((q) => q.n >= (side > 0 ? 2 : 1)).sort((a, b) => b.n - a.n || side * (b.s.mine - a.s.mine)).slice(0, side > 0 ? 10 : 6);
+    if (!list.length) { el.append(h('p', 'lg-note', 'Nobody stands out this week.')); return; }
+    const body = h('tbody'), dot = (on, i) => { const d = h('i', on ? 'on' : ''); d.title = `${SIGNS[i]}: ${on ? 'yes' : 'no'}`; return d; };
+    for (const { r, s, n } of list) {
+      const dots = h('span', 'lg-dots', ...s.on.map(dot), h('b', '', String(n))); dots.setAttribute('aria-label', `${n} of 5 signs: ${SIGNS.filter((_, i) => s.on[i]).join(', ')}`);
+      const v = h('span', '', s.x.yes ? h('b', 'up', `${s.x.yes} for`) : null, s.x.yes && (s.x.no || s.x.wait) ? ', ' : '', s.x.no ? h('b', 'down', `${s.x.no} sell`) : null, s.x.no && s.x.wait ? ', ' : '', s.x.wait ? `${s.x.wait} wait` : '', !s.x.yes && !s.x.no && !s.x.wait ? '\u2013' : '');
+      const c = (on, ...k) => h('td', on ? 'lg-sig' : '', ...k);
+      body.append(h('tr', '', h('th', '', h('div', 'lg-peer-n', plink(r.player, face(r.player, 36)), h('div', '', h('div', 'lg-name', badge(r.club, 16), h('span', '', r.player), others(r.player, V.peer)), h('div', 'lg-meta', `${r.pos}, ${pounds(r.price)}`)))), h('td', '', dots),
+        c(s.on[0], share(s.own)), c(s.on[1], (s.net > 0 ? '+' : s.net < 0 ? '\u2212' : '') + num(Math.abs(s.net), 1) + '%'), c(s.on[2], (s.crowd > 0 ? '+' : s.crowd < 0 ? '\u2212' : '') + short(Math.abs(s.crowd))), c(s.on[3], v), c(s.on[4], num(s.mine, 1)), h('td', '', mini(r))));
+    }
+    el.append(h('table', 'lg-t lg-signs', h('thead', '', h('tr', '', ...['Player', 'Signs', `${eliteName()} own`, `${eliteName()} moves`, 'Everyone, this week', 'Experts', 'Next three', 'Next five opponents'].map((t) => h('th', '', t[0].toUpperCase() + t.slice(1))))), body));
+  }; }
+  dash.draw('sign-buy', signTable(1)); dash.draw('sign-sell', signTable(-1));
+  // A ranked list with bars. Players in the chosen squad are marked by their owners' letters.
+  function topCard(title, rowsOf, show) {
+    const box = h('div', 'lg-topc', h('h4', '', title)), max = d3.max(rowsOf, (r) => r[1]) || 1;
+    for (const [n, v] of rowsOf) { const r = ABOUT.get(n), bar = h('i', 'lg-topbar-f'); bar.style.width = `${100 * v / max}%`; box.append(h('div', 'lg-toprow', plink(n, face(n, 30)), h('div', '', h('div', 'lg-name', r ? badge(r.club, 14) : null, h('span', '', n), others(n)), h('span', 'lg-topbar-b', bar)), h('b', '', show(v)))); }
+    return box;
+  }
+  const firsts = (o, k) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, k);
+  dash.draw('top-line', (el) => { const g = elite(); if (!g.points) return; const c = g.chips, all = d3.sum(Object.values(c)), used = [['3xc', 'Triple Captain'], ['bboost', 'Bench Boost'], ['wildcard', 'a Wildcard'], ['freehit', 'a Free Hit']].filter(([k]) => c[k]).map(([k, t]) => `${num(100 * c[k] / all, 0) === '0' ? 'under 1' : num(100 * c[k] / all, 0)}% played ${t}`);
+    el.textContent = `In gameweek ${INFO.top.gw} the ${eliteName()} averaged ${num(g.points, 0)} points and made ${num(g.transfers, 1)} transfers each. ${g.hits ? one(g.hits, 'manager') : 'Nobody'} took a points hit${used.length ? ', and ' + used.join(', ') : ''}.`; });
+  dash.draw('top-cards', (el) => { const g = elite(), p = (v) => share(v); el.replaceChildren(...(g.points ? [topCard('Most bought', firsts(g.bought, 8), p), topCard('Most sold', firsts(g.sold, 8), p), topCard('Most owned', firsts(g.owned, 8), p), topCard('Captain', firsts(g.captain, 8), p)] : [])); });
+  dash.draw('crowd-cards', (el) => { const by = (i) => Object.entries(CROWD).map(([n, v]) => [n, v[i]]).filter((r) => r[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 8); el.replaceChildren(topCard('Most bought', by(0), short), topCard('Most sold', by(1), short)); });
+  dash.draw('expert-cards', (el) => {
+    document.getElementById('views').hidden = !OPINIONS.length;
+    el.replaceChildren(...OPINIONS.map((e) => { const a = h('a', 'lg-more', e.where === 'YouTube' ? 'Watch on YouTube' : 'Read the article'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener';
+      const chips = (t, list, cls) => (list.length ? h('div', 'lg-view-l', h('span', 'lg-meta', t), ...list.map((n) => { const b = plink(n, h('span', '', n)); b.classList.add('lg-viewp', cls); return b; })) : null);
+      return h('div', 'lg-view', h('div', 'lg-view-h', h('b', '', e.who), h('span', 'lg-meta', e.where)), h('p', '', e.says), chips('Buy', e.buy, 'buy'), chips('Wait', e.wait, 'wait'), chips('Sell', e.sell, 'sell'), a); }));
+  });
   // The three best armband picks in each current squad for the next gameweek.
   dash.draw('captain-next', (el) => {
     el.replaceChildren(); const on = LIST[0].next.length; el.previousElementSibling.hidden = !on; if (!on) return;
@@ -1384,7 +1432,8 @@ window.dash = (() => {
   }
   const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   const drawPeers = () => { sync(); dash.draw('peer-line'); dash.draw('peer-squad'); dash.draw('peer-table'); drawIdeas(); };
-  const drawIdeas = () => ['idea-line', 'idea-note', 'idea-cards'].forEach((n) => dash.draw(n));
+  const drawOutside = () => { sync(); ['top-note', 'sign-buy', 'sign-sell', 'top-line', 'top-cards'].forEach((n) => dash.draw(n)); };
+  const drawIdeas = () => ['idea-line', 'idea-note', 'idea-cards', 'sign-buy', 'sign-sell'].forEach((n) => dash.draw(n));
   // The third place on a card follows how far ahead was picked.
   const trio = () => ['season', 'last', ...(LIST[0].next.length ? [V.rank.startsWith('next') ? V.rank : 'next'] : [])];
   function peerPick() { const sq = squadNow(V.peer); if (!sq.some((r) => r.player === V.mate)) { const out = sq.map((r) => peers(r.player)).filter((q) => !q.wide); V.mate = (d3.greatest(out, (q) => q.place / q.list.length) || { me: { player: sq[0].player } }).me.player; } return sq; }

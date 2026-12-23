@@ -104,14 +104,33 @@ def build():
 
     # Test the forecast on players people actually pick.
     regulars = ours | {i for i in shown if max(owned_by(i, g) for g in weeks_so_far) >= 8}
+    # What the world's top managers did in the last finished week, what everyone is doing now, and this week's expert views.
+    top, crowd, experts = outside(name, who, upcoming)
     league = {
         "info": {"last": last, "final": sorted(final), "built": datetime.now(timezone.utc).isoformat(timespec="minutes"),
                  "events": [{"id": e["id"], "deadline": e["deadline_time"]} for e in meta["events"]],
-                 "strength": strength, "trained": forecast.NOW.get("through", 0), "codes": {name[i]: who[i]["code"] for i in shown}, "clubs": {p["club"]: p["team_code"] for p in players}, "test": forecast.backtest(players, points, read("fixtures.json"), read("clubs.json"), history, regulars, sorted(final))},
+                 "strength": strength, "top": top, "crowd": crowd, "experts": experts, "trained": forecast.NOW.get("through", 0), "codes": {name[i]: who[i]["code"] for i in shown}, "clubs": {p["club"]: p["team_code"] for p in players}, "test": forecast.backtest(players, points, read("fixtures.json"), read("clubs.json"), history, regulars, sorted(final))},
         "picks": t_picks, "players": t_players, "weeks": t_weeks, "transfers": t_transfers,
         "holdings": t_holdings, "priceMoves": t_moves, "forecast": t_forecast,
     }
     return league
+
+
+def outside(name, who, upcoming):
+    top = {}
+    if (DATA / "top_managers.json").exists():
+        saved = read("top_managers.json")
+        top = {"gw": saved["gw"], "groups": {}}
+        for size, g in saved["groups"].items():
+            n, m = g["managers"], max(g["no_rebuild"], 1)  # bought and sold leave out squads rebuilt with a chip
+            pct = lambda key, over: {name[int(i)]: round(100 * v / over, 1) for i, v in g[key].items() if int(i) in name}
+            top["groups"][size] = {"points": g["points"], "transfers": g["transfers"], "hits": g["hits"], "chips": g["chips"],
+                                   "owned": pct("owned", n), "captain": pct("captain", n), "bought": pct("bought", m), "sold": pct("sold", m)}
+    crowd = {n: [who[i].get("transfers_in_event", 0), who[i].get("transfers_out_event", 0)] for i, n in name.items()}
+    file = HERE / "experts.json"
+    views = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
+    experts = views["experts"] if upcoming and views.get("gw") == upcoming[0] else []  # last week's opinions are never shown
+    return top, crowd, [{**e, **{k: [p for p in e[k] if p in name.values()] for k in ("buy", "wait", "sell")}} for e in experts]
 
 
 def ledger(managers, squad, t_weeks, last, name, who, price, scored):

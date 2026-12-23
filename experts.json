@@ -1,0 +1,24 @@
+{
+  "gw": 17,
+  "note": "Written summaries of public videos and articles, in our own words. Shown only for the gameweek they were made for.",
+  "experts": [
+    {"who": "Let's Talk FPL", "where": "YouTube", "url": "https://www.youtube.com/watch?v=lSZbUU2vJ30", "buy": ["Rogers", "Thiago", "Ødegaard", "Gabriel"], "wait": ["João Pedro", "Muharemović"], "sell": ["Konsa"],
+     "says": "Rogers is his favorite Chelsea pick, for his minutes and goal threat. He prefers Thiago to João Pedro, who may be rested over Christmas. Muharemović is a good long-term pick, but the next match is hard, so he'd wait for gameweek 18."},
+    {"who": "FPL Focal", "where": "YouTube", "url": "https://www.youtube.com/watch?v=n9NbeORLdYg", "buy": ["Jacquet", "Muharemović", "Raya", "Thiago"], "wait": [], "sell": [], "captain": "Haaland",
+     "says": "If he were buying a defender it would be Jacquet or Muharemović. He likes Thiago's next three matches, with a warning that he is one yellow card from a ban. He'd keep Isak unless it unlocks a bigger move."},
+    {"who": "Gianni Butticè FPL", "where": "YouTube", "url": "https://www.youtube.com/watch?v=yGwLeft0yrE", "buy": ["Neto", "O.Dango", "Thiago"], "wait": [], "sell": ["Tavernier", "N.Jackson"],
+     "says": "Neto is his pick to be different: good minutes, set pieces and an easy run. He wants at least one Brentford attacker, and is likely to sell Tavernier and Jackson."},
+    {"who": "FPL Raptor", "where": "YouTube", "url": "https://www.youtube.com/watch?v=81WeRQf-o8g", "buy": ["Rogers", "Neto"], "wait": ["Alysson", "Manzambi"], "sell": [],
+     "says": "With four gameweeks close together, he wants players who always play. That means Rogers first, then Neto, and keeping Gibbs-White. He'd avoid Alysson and Manzambi for now."},
+    {"who": "Tom Freeman, Fantasy Football Scout", "where": "Article", "url": "https://www.fantasyfootballscout.co.uk/2026/12/22/pedro-alysson-evanilson-calafiori-buy-keep-or-sell-in-gameweek-17", "buy": ["Thiago", "João Pedro", "Muharemović", "Calvert-Lewin"], "wait": ["Alysson"], "sell": ["Calafiori", "Evanilson", "Tavernier"],
+     "says": "Sell Calafiori, who has been benched in two of the last four. Buy Thiago. João Pedro is a buy only if you accept the risk over his minutes."},
+    {"who": "The Scout, official FPL", "where": "Article, republished", "url": "https://www.newsbeep.com/us/958792/", "buy": ["João Pedro", "O.Dango", "Cunha", "Jacquet"], "wait": [], "sell": [],
+     "says": "Four tips for this gameweek, mostly for kind fixtures. Jacquet is picked for his defensive points and threat from set pieces."},
+    {"who": "Oli Poole, Fantasy Football Hub", "where": "Article", "url": "https://www.fantasyfootballhub.co.uk/articles/fantasy-premier-league-ultimate-guide-fpl-tips", "buy": ["Barnes", "Dewsbury-Hall", "Branthwaite", "Thiago"], "wait": [], "sell": ["Isak"],
+     "says": "Buy Barnes, keep Gibbs-White and sell Isak. Dewsbury-Hall, Branthwaite and Thiago are his less-owned picks."},
+    {"who": "All About FPL", "where": "Article", "url": "https://allaboutfpl.com/2026/12/fpl-gameweek-17-transfer-tips-players-to-buy-avoid-sell-hold/", "buy": ["Thiago", "O.Dango", "Rogers"], "wait": ["Barnes", "Calvert-Lewin"], "sell": ["Isak", "Evanilson"],
+     "says": "Buy for fixtures: Thiago, Dango and Rogers. They'd avoid Barnes and Calvert-Lewin this week, and would keep Calafiori."},
+    {"who": "Adam Zdroik, RotoWire", "where": "Article", "url": "https://www.rotowire.com/soccer/article/fpl-gameweek-17-rankings-best-players-captain-picks-gw17-152870", "buy": ["Thiago", "Barry", "B.Fernandes"], "wait": [], "sell": [], "captain": "Haaland",
+     "says": "Haaland is still the top captain, with Bruno Fernandes the closest alternative. Thiago and Barry project better than several pricier forwards, including Jackson and Calvert-Lewin."}
+  ]
+}
