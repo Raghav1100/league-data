@@ -33,7 +33,8 @@ window.dash = (() => {
   document.querySelectorAll('.lg-weeks').forEach((n) => { n.style.setProperty('--weeks', last); n.classList.toggle('many', last > 20); });
   const next = Math.min(...LEAGUE.forecast.map((r) => r.gw)); if (Number.isFinite(next)) document.getElementById('ahead-1').textContent = `GW${next}`; else document.getElementById('ahead').hidden = true;
   document.getElementById('built').textContent = `Last updated ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(INFO.built))}.`;
-  const t = INFO.test; if (t.players) document.getElementById('tested').textContent = `Replayed on past gameweeks with only the data available then, the typical miss was ${t.model.toFixed(2)} points per player, against ${t.average.toFixed(2)} for simply using each player\u2019s average.`;
+  if (INFO.trained) document.getElementById('trained').textContent = ` and in this season up to gameweek ${INFO.trained}`;
+  const t = INFO.test; if (t.players) document.getElementById('tested').textContent = `Tested on this season\u2019s gameweeks with a version that had never seen them, the typical miss was ${t.model.toFixed(2)} points per player, against ${t.average.toFixed(2)} for simply using each player\u2019s average.`;
 }
 
   // ---- sprite sheets, helpers ----------------------------------------

@@ -126,6 +126,12 @@ def main():
         for i in wanted:
             history[str(i)] = tidy_history(get(f"element-summary/{i}")["history"])
 
+    # Remember who was ruled out before each deadline. The last run before a deadline is the one that stays.
+    ruled_out = load("ruled_out.json", {})
+    for e in game["events"]:
+        if e["is_next"]:
+            ruled_out[str(e["id"])] = [p["id"] for p in game["elements"] if p["status"] != "a" and (p["chance_of_playing_next_round"] or 0) <= 25]
+
     wrong = check(teams, points)
     final = {e["id"] for e in started if e["finished"] and e["data_checked"]}
     bad_final = [w for w in wrong if w["gw"] in final]
@@ -142,7 +148,7 @@ def main():
     }
 
     # Everything arrived, so save it. Unchanged files stay identical and cause no commit.
-    files = {"players.json": tidy_players(game), "teams.json": teams, "managers.json": managers, "players_history.json": history,
+    files = {"players.json": tidy_players(game), "teams.json": teams, "managers.json": managers, "players_history.json": history, "ruled_out.json": ruled_out,
              "fixtures.json": [{k: f[k] for k in ("id", "event", "kickoff_time", "team_h", "team_a", "team_h_score", "team_a_score", "started", "finished", "finished_provisional")} for f in fixtures],
              "clubs.json": {t["id"]: t["short_name"] for t in game["teams"]}, "meta.json": meta,
              **{f"points/{gw}.json": p for gw, p in points.items()}}

@@ -18,7 +18,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url || steps.again.outputs.page_url }}
@@ -28,11 +28,30 @@ jobs:
       - name: Collect the data
         run: python3 collect.py
 
+      # After each finished gameweek the forecast model learns from it. If this fails, the last good model stays in use.
+      - name: Is there a new gameweek to learn from?
+        id: due
+        run: echo "due=$(python3 retrain.py --due)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v6
+        if: steps.due.outputs.due == 'yes'
+        continue-on-error: true
+        with:
+          python-version: "3.13"
+
+      - name: Train the forecast model
+        if: steps.due.outputs.due == 'yes'
+        continue-on-error: true
+        run: |
+          pip install --quiet lightgbm==4.7.0 scikit-learn==1.9.1 numpy==2.5.3 pandas==3.0.5
+          python3 retrain.py
+
       - name: Save it if anything changed
         run: |
           git config user.name "league-data-bot"
           git config user.email "league-data-bot@users.noreply.github.com"
           git add data
+          if [ -f model_now.json ]; then git add model_now.json; fi
           git diff --staged --quiet && echo "Nothing new" && exit 0
           git commit -m "Update league data"
           git push

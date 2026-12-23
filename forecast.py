@@ -14,7 +14,11 @@ from datetime import date, datetime
 from pathlib import Path
 
 LAST_SEASON = json.loads((Path(__file__).parent / "last_season.json").read_text(encoding="utf-8"))  # share of minutes, points per 90
-MODEL = json.loads((Path(__file__).parent / "model.json").read_text(encoding="utf-8"))
+# model.json learned from past seasons only, so it is the fair one to test on this season's weeks.
+# model_now.json has also learned from this season up to the last finished gameweek (see retrain.py), and makes the forecasts.
+PAST = json.loads((Path(__file__).parent / "model.json").read_text(encoding="utf-8"))
+NOW = Path(__file__).parent / "model_now.json"
+NOW = json.loads(NOW.read_text(encoding="utf-8")) if NOW.exists() else PAST
 GOAL = {"GK": 10, "DEF": 6, "MID": 5, "FWD": 4}
 ORDER = {"GK": 0, "DEF": 1, "MID": 2, "FWD": 3}
 DEFEND = {"GK": 1e9, "DEF": 10, "MID": 12, "FWD": 12}  # actions needed for the 2-point defensive bonus
@@ -172,26 +176,31 @@ def breaks(match, club, fixtures):
     return {"rest": min((-d for d in others if d < 0), default=math.nan), "gap": min((d for d in others if d > 0), default=math.nan)}
 
 
-def one_game(f, k, club, rival, home, form, days):
-    """Ask the model about one match, k weeks from now: expected points, chance of 8 or more, chance of an hour."""
+def facts(f, k, club, rival, home, form, days):
+    """Everything the model is told about one player in one match, k weeks from now."""
     attack, defence, mean = form
     edge = HOME if home else 1 / HOME
     f = {**f, "h": k, "home": home, "us": mean * attack[club] * defence[rival] * edge, "them": mean * attack[rival] * defence[club] / edge,
          "att": attack[club], "def": defence[club], "oatt": attack[rival], "odef": defence[rival], **{n: min(d, 15) if d == d else d for n, d in days.items()}}
     f["cs"] = math.exp(-f["them"])
-    x = [f[n] for n in MODEL["features"]]
-    ask = lambda part: sum(walk(t, x) for t in MODEL["trees"][part])
+    return f
+
+
+def judge(f, model):
+    """Ask the model: expected points, chance of 8 or more, chance of an hour."""
+    x = [f[n] for n in model["features"]]
+    ask = lambda part: sum(walk(t, x) for t in model["trees"][part])
     chance = lambda part: 1 / (1 + math.exp(-ask(part)))
-    flat = {n: MODEL["fill"].get(n, 0) if v != v else v for n, v in f.items()}
+    flat = {n: model["fill"].get(n, 0) if v != v else v for n, v in f.items()}
     flat["xgi_us"] = (flat["xg14"] * 5 + flat["xa14"] * 3) * flat["us"] * flat["m4"]
-    flat.update({f"{f['pos']}{n}": flat[n] for n in MODEL["by_position"]})
-    line = sum(w * (1 if n == "start" else flat.get(n, 0)) for n, w in MODEL["line"].items())
+    flat.update({f"{f['pos']}{n}": flat[n] for n in model["by_position"]})
+    line = sum(w * (1 if n == "start" else flat.get(n, 0)) for n, w in model["line"].items())
     hour, some = chance("full"), chance("any")
     points = hour * (.5 * ask("points") + .5 * line) + max(0, some - hour) * ask("cameo") + (ask("defence") if f["pos"] else 0)
     return max(0, points), chance("haul"), hour
 
 
-def predict(ids, weeks, players, points, fixtures, clubs, market, upto, news):
+def predict(ids, weeks, players, points, fixtures, clubs, market, upto, news, model=NOW):
     club_id = {short: int(i) for i, short in clubs.items()}
     club_of = {p["id"]: club_id[p["club"]] for p in players}
     form = strengths(fixtures, points, club_of, upto)
@@ -216,7 +225,7 @@ def predict(ids, weeks, players, points, fixtures, clubs, market, upto, news):
             if f and ready:
                 for x in mine:
                     home = int(x["team_h"] == club)
-                    got, haul, full = one_game(f, min(k + 1, 5), club, x["team_a"] if home else x["team_h"], home, form, breaks(x, club, fixtures))
+                    got, haul, full = judge(facts(f, min(k + 1, 5), club, x["team_a"] if home else x["team_h"], home, form, breaks(x, club, fixtures)), model)
                     total, quiet, hour = total + got, quiet * (1 - haul), max(hour, full)
             out[p["id"], g] = (ready * total, ready * (1 - quiet), ready * hour)
     return out
@@ -260,7 +269,7 @@ def backtest(players, points, fixtures, clubs, market, shown, final):
     """Replay past weeks with only the data available then, against simply using each player's average."""
     miss = plain = n = 0
     for g in [g for g in final if g >= 7][-10:]:
-        for (i, _), (v, _, _) in predict(shown, [g], players, points, fixtures, clubs, market, g - 1, False).items():
+        for (i, _), (v, _, _) in predict(shown, [g], players, points, fixtures, clubs, market, g - 1, False, PAST).items():
             past = [points[w][str(i)]["total_points"] for w in range(1, g) if str(i) in points[w]]
             if not points[g - 1].get(str(i)) or not past:
                 continue

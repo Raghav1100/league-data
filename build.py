@@ -107,7 +107,7 @@ def build():
     league = {
         "info": {"last": last, "final": sorted(final), "built": datetime.now(timezone.utc).isoformat(timespec="minutes"),
                  "events": [{"id": e["id"], "deadline": e["deadline_time"]} for e in meta["events"]],
-                 "strength": strength, "codes": {name[i]: who[i]["code"] for i in shown}, "clubs": {p["club"]: p["team_code"] for p in players}, "test": forecast.backtest(players, points, read("fixtures.json"), read("clubs.json"), history, regulars, sorted(final))},
+                 "strength": strength, "trained": forecast.NOW.get("through", 0), "codes": {name[i]: who[i]["code"] for i in shown}, "clubs": {p["club"]: p["team_code"] for p in players}, "test": forecast.backtest(players, points, read("fixtures.json"), read("clubs.json"), history, regulars, sorted(final))},
         "picks": t_picks, "players": t_players, "weeks": t_weeks, "transfers": t_transfers,
         "holdings": t_holdings, "priceMoves": t_moves, "forecast": t_forecast,
     }
