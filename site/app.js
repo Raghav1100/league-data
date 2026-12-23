@@ -572,7 +572,7 @@ window.dash = (() => {
   const P = window.LGP;
   const LAST = INFO.last, LIVE = !INFO.final.includes(LAST), TBC = (g) => !INFO.final.includes(g);
   // What only changes one drawing lives here; what changes a calc goes through dash.setParams.
-  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'pts', mode: 'avg', per: 'total', peer: ORDER[0], mate: '', room: '0.5', rank: 'last', comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
+  const V = { race: 'gap', who: 'all', week: LAST, player: 'Haaland', ppos: 'ALL', pclub: 'ALL', pwho: 'ALL', pname: '', look: 'pts', mode: 'avg', per: 'total', peer: ORDER[0], mate: '', room: '0.5', rank: 'last', view: 'stats', comp: [], cpos: 'ALL', cclub: 'ALL', cwho: 'ALL', cname: '', ahead: '1', picked: null, hover: null, timer: null };
   const paint = (n, m) => { n.style.setProperty('--mgr', colorOf(m)); n.style.setProperty('--ink', inkOn(colorOf(m))); };
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const GOOD = 'var(--lg-up)', BAD = 'var(--lg-down)';
@@ -602,7 +602,7 @@ window.dash = (() => {
   }));
   each('#dash-root [data-select]', (s) => s.addEventListener('change', () => dash.setParams({ [s.dataset.select]: s.value })));
   each('#dash-root [data-view]', (b) => b.addEventListener('click', () => {
-    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else if (k === 'peer' || k === 'room' || k === 'rank') { if (k === 'peer') { V.mate = ''; try { localStorage.setItem(TEAMKEY, v); } catch { /* lasts for this visit only */ } } drawPeers(); } else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', mode: 'comp-chart', per: 'comp-table', cpos: 'comp-pick' }[k]);
+    const [k, v] = b.dataset.view.split('='); V[k] = v; sync(); if (k === 'ppos') refilter(); else if (k === 'view') dash.draw('peer-table'); else if (k === 'peer' || k === 'room' || k === 'rank') { if (k === 'peer') { V.mate = ''; try { localStorage.setItem(TEAMKEY, v); } catch { /* lasts for this visit only */ } } drawPeers(); } else dash.draw({ race: 'race-chart', who: 'team-pitch', ahead: 'tile-ahead', mode: 'comp-chart', per: 'comp-table', cpos: 'comp-pick' }[k]);
   }));
   const drawTeam = () => { sync(); ['team-week', 'week-line', 'team-pitch', 'week-why', 'week-stars'].forEach((n) => dash.draw(n)); };
   const stop = () => { clearInterval(V.timer); V.timer = null; };
@@ -1286,21 +1286,29 @@ window.dash = (() => {
   // A Free Hit team goes back after its week, so show the one it borrowed from.
   const squadNow = (m) => { const w = rows('weeks').find((r) => r.manager === m && +r.gw === LAST), g = w && w.chip === 'freehit' && LAST > 1 ? LAST - 1 : LAST; return rows('picks').filter((r) => r.manager === m && +r.gw === g).sort((a, b) => a.slot - b.slot); };
   const slice = (a) => a.slice(P().from - 1, P().to), xpAll = (r) => d3.sum(r.next, (n) => n.xp);
+  const soon = (n) => (r) => d3.sum(r.next.slice(0, n), (q) => q.xp);
+  // Short name, what it measures, how to work it out, decimals.
   const RANK = {
-    last: ['Last five weeks', 'points in the last five gameweeks', (r) => d3.sum(slice(r.pts).slice(-5)), 0],
-    season: ['All weeks', 'points in the weeks chosen', (r) => d3.sum(slice(r.pts)), 0],
-    next: ['Next five expected', 'expected points in the next five gameweeks', xpAll, 1]
+    season: ['Total', 'points in the weeks chosen', (r) => d3.sum(slice(r.pts)), 0],
+    last: ['Form', 'form: points in the last five gameweeks', (r) => d3.sum(slice(r.pts).slice(-5)), 0],
+    next1: ['Next match', 'expected points in the next gameweek', soon(1), 1],
+    next3: ['Next three', 'expected points in the next three gameweeks', soon(3), 1],
+    next: ['Next five', 'expected points in the next five gameweeks', xpAll, 1]
   };
+  const tierOf = (place, n) => (place <= Math.max(1, n / 3) ? 'up' : place > n * 2 / 3 ? 'down' : 'mid');
   // Everyone in his position within the price range who has played lately. He is always in his own list.
   function peers(name) {
     const me = ABOUT.get(name), room = +V.room, near = (r) => Math.abs(r.price - me.price), live = (r) => r === me || slice(r.played).slice(-5).some(Boolean);
     const all = LIST.filter((r) => r.pos === me.pos && live(r)); let list = all.filter((r) => near(r) <= room + .001), wide = false;
     if (list.length < 2) { wide = true; list = [me, ...all.filter((r) => r !== me).sort((a, b) => near(a) - near(b)).slice(0, 5)]; }
     const by = RANK[V.rank][2]; list = [...list].sort((a, b) => by(b) - by(a) || (a === me ? -1 : b === me ? 1 : 0));
-    return { me, list, wide, place: 1 + list.filter((r) => by(r) > by(me)).length };
+    const placeBy = (k) => { const f = RANK[k][2], mine = f(me); return 1 + list.filter((r) => f(r) > mine + 1e-9).length; };
+    return { me, list, wide, place: placeBy(V.rank), placeBy };
   }
   const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   const drawPeers = () => { sync(); dash.draw('peer-line'); dash.draw('peer-squad'); dash.draw('peer-table'); };
+  // The third place on a card follows how far ahead was picked.
+  const trio = () => ['season', 'last', ...(LIST[0].next.length ? [V.rank.startsWith('next') ? V.rank : 'next'] : [])];
   function peerPick() { const sq = squadNow(V.peer); if (!sq.some((r) => r.player === V.mate)) { const out = sq.map((r) => peers(r.player)).filter((q) => !q.wide); V.mate = (d3.greatest(out, (q) => q.place / q.list.length) || { me: { player: sq[0].player } }).me.player; } return sq; }
   dash.draw('peer-line', (el) => {
     const sq = peerPick(), out = sq.map((r) => peers(r.player)).filter((q) => !q.wide), low = out.filter((q) => q.place > q.list.length * 2 / 3), top = out.filter((q) => q.place <= Math.max(1, q.list.length / 3));
@@ -1311,35 +1319,40 @@ window.dash = (() => {
     for (const [pos, title] of [['GK', 'Goalkeepers'], ['DEF', 'Defenders'], ['MID', 'Midfielders'], ['FWD', 'Forwards']]) {
       const row = h('div', 'lg-mates');
       for (const r of sq.filter((q) => q.pos === pos)) {
-        const q = peers(r.player), n = q.list.length, tier = q.wide ? '' : q.place <= Math.max(1, n / 3) ? 'up' : q.place > n * 2 / 3 ? 'down' : 'mid';
-        const b = h('button', 'lg-mate ' + tier, face(r.player, 44), h('span', 'lg-mate-t', h('span', 'lg-name', badge(r.club, 16), h('span', '', r.player)), h('span', 'lg-meta', pounds(q.me.price)), h('span', 'lg-mate-p', q.wide ? 'No one close in price' : `${nth(q.place)} of ${n}`)), h('b', 'lg-num1', num(by(q.me), dp)));
+        const q = peers(r.player), n = q.list.length;
+        const b = h('button', 'lg-mate ' + (q.wide ? '' : tierOf(q.place, n)), face(r.player, 44), h('span', 'lg-mate-t', h('span', 'lg-name', badge(r.club, 16), h('span', '', r.player)), h('span', 'lg-meta', q.wide ? `${pounds(q.me.price)}, no one close in price` : `${pounds(q.me.price)}, against ${n - 1} others`)), h('b', 'lg-num1', num(by(q.me), dp)),
+          h('span', 'lg-trio', ...trio().map((k) => { const at = q.placeBy(k); return h('span', k === V.rank ? 'on' : '', RANK[k][0], h('b', q.wide ? '' : tierOf(at, n), q.wide ? num(RANK[k][2](q.me), RANK[k][3]) : nth(at))); })));
         b.type = 'button'; press(b, r.player === V.mate); b.addEventListener('click', () => { V.mate = r.player; dash.draw('peer-squad'); dash.draw('peer-table'); if (innerWidth < 700) go('peer-detail'); }); row.append(b);
       }
       el.append(h('p', 'lg-why-h', title), row);
     }
   });
   dash.draw('peer-table', (el) => {
-    const sq = peerPick(), { me, list, wide, place } = peers(V.mate), p = P(), mine = new Set(sq.map((r) => r.player)), full = d3.rollup(sq.filter((r) => r.player !== me.player), (v) => v.length, (r) => r.club);
+    const sq = peerPick(), { me, list, wide, place, placeBy } = peers(V.mate), p = P(), mine = new Set(sq.map((r) => r.player)), full = d3.rollup(sq.filter((r) => r.player !== me.player), (v) => v.length, (r) => r.club);
     const alts = list.filter((r) => r !== me && !mine.has(r.player)).slice(0, 8), each5 = (k) => (r) => { const n = d3.sum(slice(r.played)); return n ? d3.sum(slice(r[k])) / n : 0; };
-    const cols = [['Price', (r) => r.price, (v) => pounds(v), 0], ['Points', (r) => d3.sum(slice(r.pts)), String, 1], ['Last five weeks', RANK.last[2], String, 1], ['Form', null],
+    const cols = [['Price', (r) => r.price, (v) => pounds(v), 0], ['Points', (r) => d3.sum(slice(r.pts)), String, 1], ['Last five weeks', RANK.last[2], String, 1], ['Form', formTag],
       ...{ GK: [['Saves a match', each5('sv'), (v) => num(v, 1), 1], ['Clean sheets', (r) => d3.sum(slice(r.cs)), String, 1]],
         DEF: [['Clean sheets', (r) => d3.sum(slice(r.cs)), String, 1], ['Def. contributions a match', each5('dc'), (v) => num(v, 1), 1], ['xG + xA a match', each5('xgi'), (v) => num(v, 2), 1]],
         MID: [['Goals + assists', (r) => d3.sum(slice(r.ga)), String, 1], ['xG + xA a match', each5('xgi'), (v) => num(v, 2), 1], ['Def. contributions a match', each5('dc'), (v) => num(v, 1), 1]],
         FWD: [['Goals + assists', (r) => d3.sum(slice(r.ga)), String, 1], ['xG + xA a match', each5('xgi'), (v) => num(v, 2), 1]] }[me.pos],
       ...(me.next.length ? [['Next five expected', xpAll, (v) => num(v, 1), 1]] : []), ['Owned by', (r) => r.owned[p.to - 1], share, 0]];
+    // The same players, seen through their coming opponents.
+    if (V.view === 'ahead' && me.next.length) cols.splice(0, cols.length, ['Price', (r) => r.price, (v) => pounds(v), 0], ['Last five weeks', RANK.last[2], String, 1], ['Form', formTag], ['Next three', soon(3), (v) => num(v, 1), 1], ['Next five', xpAll, (v) => num(v, 1), 1],
+      ...me.next.map((n, k) => [`GW${n.gw}`, (r) => r.next[k].xp, (v, r) => fixtureCell(r.next[k]), 1]));
     el.replaceChildren(h('div', 'lg-peer-h', face(me.player, 58), h('div', '', h('p', 'lg-verdict', wide ? `Nobody else costs close to ${me.player}` : `${me.player} is ${nth(place)} of ${list.length} for his price`),
+      wide ? null : h('p', 'lg-peer-say', ...trio().flatMap((k, i) => { const at = placeBy(k); return [i ? ', ' : '', h('b', tierOf(at, list.length), nth(at)), { season: ' on total points', last: ' on form', next1: ' for the next match', next3: ' for the next three', next: ' for the next five' }[k]]; }), '.'),
       h('p', 'lg-note', wide ? 'These are the nearest in price at his position.' : `${{ GK: 'Goalkeepers', DEF: 'Defenders', MID: 'Midfielders', FWD: 'Forwards' }[me.pos]} from ${pounds(Math.max(0, me.price - V.room))} to ${pounds(me.price + +V.room)} who have played lately, ranked by ${RANK[V.rank][1]}. Players already in ${V.peer}\u2019s squad are left out below.`))));
     if (!alts.length) { el.append(h('p', 'lg-note', `The only others in this range are already in ${V.peer}\u2019s squad.`)); return; }
     const best = h('button', 'lg-add', `Compare with the top ${Math.min(3, alts.length)}`); best.type = 'button'; best.addEventListener('click', () => { V.comp = [me, ...alts.slice(0, 3)].map((r) => r.player); drawComp(); dash.draw('player-panel'); go('compare'); });
     if (alts.length === 1) best.textContent = `Compare with ${alts[0].player}`;
     el.firstChild.append(best);
-    const table = h('table', 'lg-t lg-peer-t', h('thead', '', h('tr', '', h('th', '', 'Player'), ...cols.map(([t]) => h('th', '', t))))), body = h('tbody'); table.append(body);
+    const table = h('table', 'lg-t lg-peer-t' + (V.view === 'ahead' ? ' ahead' : ''), h('thead', '', h('tr', '', h('th', '', 'Player'), ...cols.map(([t]) => h('th', '', t))))), body = h('tbody'); table.append(body);
     for (const r of [me, ...alts]) {
       const name = h('th', '', h('div', 'lg-peer-n', plink(r.player, face(r.player, 36)), h('span', '', h('span', 'lg-name', badge(r.club, 16), h('span', '', r.player)), r === me ? h('span', 'lg-meta', `${V.peer} has him`) : r.news ? h('span', 'lg-meta lg-news', r.news) : (full.get(r.club) || 0) >= 3 ? h('span', 'lg-meta', `${V.peer} already has three from ${r.club}`) : null)));
-      body.append(h('tr', r === me ? 'me' : '', name, ...cols.map(([, get, show, judge]) => { if (!get) return h('td', '', formTag(form(r.player)));
-        const v = get(r), mv = get(me), d = judge && r !== me ? Math.sign(+(v - mv).toFixed(2)) : 0; return h('td', d > 0 ? 'better' : '', show(v)); })));
+      body.append(h('tr', r === me ? 'me' : '', name, ...cols.map(([, get, show, judge]) => { if (get === formTag) return h('td', '', formTag(form(r.player)));
+        const v = get(r), mv = get(me), d = judge && r !== me ? Math.sign(+(v - mv).toFixed(2)) : 0; return h('td', d > 0 ? 'better' : '', show(v, r)); })));
     }
-    el.append(h('div', 'lg-scroll', table), h('p', 'lg-note', `Green beats ${me.player}.`));
+    el.append(h('div', 'lg-scroll', table), h('p', 'lg-note', `Green beats ${me.player}.${V.view === 'ahead' ? ' Each match shows the opponent, home or away, and expected points.' : ''}`));
   });
 
   const fact = (t, v, d, f) => h('span', 'lg-fact', t, h('b', '', v), h('span', d > 0 ? 'up' : d < 0 ? 'down' : '', d ? f(d) : 'no change'));
