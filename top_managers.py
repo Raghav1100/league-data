@@ -1,7 +1,7 @@
 """What the best FPL managers in the world are doing: the current top 100 and top 1,000 overall.
 
-Runs once for each finished gameweek (about 2,000 small requests). FPL only shows other people's teams and moves
-after a deadline, so this is always their latest played week. Only totals are saved, never anyone's name or team.
+FPL hides other people's teams and moves until each deadline, so this runs once, on the first update after it
+(about 2,000 small requests). Only totals are saved, never anyone's name or team.
 """
 import json
 import sys
@@ -42,10 +42,11 @@ def totals(rows):
 
 
 def main():
-    gw = max(load("meta.json", {}).get("settled", []), default=0)
+    meta = load("meta.json", {})
+    gw = meta.get("current_gw", 0)
     old = load("top_managers.json", {})
     if not gw or old.get("gw") == gw:
-        print("Nothing new" if gw else "No finished gameweek yet")
+        print("Nothing new" if gw else "The season has not started")
         return
     ranked = []
     for page in range(1, max(GROUPS) // 50 + 1):
@@ -53,7 +54,8 @@ def main():
     ranked = ranked[:max(GROUPS)]
     with ThreadPoolExecutor(5) as pool:
         rows = list(pool.map(lambda e: one_manager(e, gw), ranked))
-    result = {"gw": gw, "groups": {str(n): totals(rows[:n]) for n in GROUPS}}
+    # Read before the week is final, the ranking is from before its matches, so it doesn't favor players who then scored.
+    result = {"gw": gw, "fresh": gw not in meta.get("settled", []), "groups": {str(n): totals(rows[:n]) for n in GROUPS}}
     for n, g in result["groups"].items():
         if sum(g["owned"].values()) != 15 * g["managers"] or g["managers"] != int(n):
             sys.exit(f"The top {n} don't add up, so nothing was saved")

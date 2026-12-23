@@ -13,7 +13,7 @@ The dashboard for our Fantasy Premier League mini-league. It updates itself seve
 | `model.json` | The model trained on four past seasons, used to test the forecasts fairly |
 | `model_now.json` | The same model after also learning from this season, used for the forecasts |
 | `retrain.py` | Teaches the model about each gameweek once it is final. Runs by itself |
-| `top_managers.py` | What the top 100 and top 1,000 managers in the world did, once per gameweek |
+| `top_managers.py` | What the top 100 and top 1,000 managers in the world did, read on the first update after each deadline |
 | `experts.json` | Short summaries of what YouTubers and writers recommend. Written by hand for one gameweek, and hidden once it has passed |
 | `last_season.json` | Each player’s minutes and points last season, which the model also uses |
 | `training/` | How the model was trained and tested. Not part of the daily update, and the file paths need changing to run it elsewhere |

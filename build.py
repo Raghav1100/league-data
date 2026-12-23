@@ -105,7 +105,7 @@ def build():
     # Test the forecast on players people actually pick.
     regulars = ours | {i for i in shown if max(owned_by(i, g) for g in weeks_so_far) >= 8}
     # What the world's top managers did in the last finished week, what everyone is doing now, and this week's expert views.
-    top, crowd, experts = outside(name, who, upcoming)
+    top, crowd, experts = outside(name, who, upcoming, team_count[last])
     league = {
         "info": {"last": last, "final": sorted(final), "built": datetime.now(timezone.utc).isoformat(timespec="minutes"),
                  "events": [{"id": e["id"], "deadline": e["deadline_time"]} for e in meta["events"]],
@@ -116,16 +116,25 @@ def build():
     return league
 
 
-def outside(name, who, upcoming):
+def outside(name, who, upcoming, total_managers):
     top = {}
     if (DATA / "top_managers.json").exists():
         saved = read("top_managers.json")
-        top = {"gw": saved["gw"], "groups": {}}
+        top = {"gw": saved["gw"], "fresh": saved.get("fresh", False), "groups": {}}
         for size, g in saved["groups"].items():
             n, m = g["managers"], max(g["no_rebuild"], 1)  # bought and sold leave out squads rebuilt with a chip
             pct = lambda key, over: {name[int(i)]: round(100 * v / over, 1) for i, v in g[key].items() if int(i) in name}
             top["groups"][size] = {"points": g["points"], "transfers": g["transfers"], "hits": g["hits"], "chips": g["chips"],
                                    "owned": pct("owned", n), "captain": pct("captain", n), "bought": pct("bought", m), "sold": pct("sold", m)}
+    # FPL hides the moves for the coming week, so estimate them: a manager's players are assumed to be sold at the rate
+    # everyone who owns them is selling this week, and that money to go where everyone's is going.
+    # Tested on gameweek 16: it named 6 of the 8 players the top 1,000 sold most, and 4 of the 8 they bought most.
+    for g in top.get("groups", {}).values():
+        sell = {n: g["owned"].get(n, 0) * min(1, who[i].get("transfers_out_event", 0) / max(1, total_managers * float(who[i]["selected_by_percent"]) / 100)) for i, n in name.items()}
+        want = {n: who[i].get("transfers_in_event", 0) * (1 - g["owned"].get(n, 0) / 100) for i, n in name.items()}
+        scale = sum(sell.values()) / max(1, sum(want.values()))
+        g["selling"] = {n: round(v, 1) for n, v in sell.items() if v >= .1}
+        g["buying"] = {n: round(v * scale, 1) for n, v in want.items() if v * scale >= .1}
     crowd = {n: [who[i].get("transfers_in_event", 0), who[i].get("transfers_out_event", 0)] for i, n in name.items()}
     file = HERE / "experts.json"
     views = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}

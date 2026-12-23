@@ -512,3 +512,5 @@ svg, img { display: block; vertical-align: middle; } table { border-collapse: co
   @media (pointer: coarse) { .lg-wrap .lg-viewp { min-height: 34px; } }
   .lg-wrap .lg-view > a.lg-more, .lg-wrap .lg-view > a.lg-more:visited { color: var(--color-fg); } #dash-root table.lg-signs thead th:first-child { color: var(--chalk); font-size: 13px; }
   @media (max-width: 560px) { .lg-topc .lg-toprow:nth-of-type(n+6) { display: none; } }
+
+  .lg-est { display: inline-block; padding: 1px 7px; border-radius: 5px; background: var(--card); color: #1d2a00; font-weight: 600; font-size: 12px; } .lg-planm { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; } .lg-planm .lg-link { display: flex; align-items: center; gap: 7px; } .lg-planm .lg-meta { font-weight: 400; }
