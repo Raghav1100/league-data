@@ -482,6 +482,38 @@ window.dash = (() => {
     })
   });
 
+  // ---- chips: what each one added, whatever weeks are chosen ----
+  dash.calc('chipPlays', {
+    inputs: ['picks', 'points', 'weeks', 'transfers'], title: 'Chips played',
+    description: 'What each chip added. Bench Boost: the bench. Triple Captain: the third helping. Free Hit: against last week\u2019s team left alone. Wildcard: the swaps made that week, while the new players stayed.',
+    fn: (picks, points, weeks, transfers) => {
+      const at = {}, squads = {}; for (const r of points) at[r.player + '|' + r.gw] = r; for (const r of picks) (squads[r.manager + '|' + r.gw] ||= []).push(r);
+      const chipOf = (m, g) => (weeks.find((w) => w.manager === m && +w.gw === g) || {}).chip, last = Math.max(...weeks.map((w) => +w.gw)), out = [];
+      const legal = (xi) => { const n = (q) => xi.filter((r) => r.pos === q).length; return n('GK') === 1 && n('DEF') >= 3 && n('MID') >= 2 && n('FWD') >= 1; };
+      // What an earlier squad would have scored in week g, with automatic substitutions.
+      const leftAlone = (m, from, g) => {
+        const all = [...squads[m + '|' + from]].sort((a, b) => a.slot - b.slot).map((r) => { const q = at[r.player + '|' + g]; return { ...r, pts: +q.pts, on: +q.played }; }); let xi = all.slice(0, 11);
+        for (const s of xi.filter((r) => !r.on)) for (const b of all.slice(11)) { if (!b.on || xi.includes(b)) continue; const next = xi.map((r) => (r === s ? b : r)); if (legal(next)) { xi = next; break; } }
+        const c = xi.find((r) => r.role === 'captain' && r.on) || xi.find((r) => r.role === 'vice' && r.on);
+        return xi.reduce((t, r) => t + r.pts, 0) + (c ? c.pts : 0);
+      };
+      for (const w of weeks.filter((q) => q.chip)) {
+        const m = w.manager, g = +w.gw, mine = squads[m + '|' + g], e = { manager: m, gw: g, chip: w.chip, points: +w.points, average: +w.average, final: w.final, who: [] };
+        if (w.chip === 'bboost') { const b = mine.filter((r) => +r.slot > 11); e.gain = b.reduce((t, r) => t + +r.pts, 0); e.who = b.map((r) => [r.player, +r.pts]); }
+        else if (w.chip === '3xc') { const c = mine.find((r) => +r.mult === 3); e.gain = c ? +c.pts : 0; e.who = c ? [[c.player, +c.pts]] : []; }
+        else if (w.chip === 'freehit') { let b = g - 1; while (b > 1 && chipOf(m, b) === 'freehit') b--; e.old = leftAlone(m, b, g); e.gain = +w.points - e.old; }
+        else if (w.chip === 'wildcard') {
+          e.moves = 0; e.gain = 0;
+          for (const t of transfers.filter((q) => q.manager === m && +q.gw === g)) { let d = 0;
+            for (let k = g; k <= last; k++) { if (k > g && chipOf(m, k) === 'freehit') continue; if (!squads[m + '|' + k].some((r) => r.player === t.in)) break; d += +at[t.in + '|' + k].pts - +at[t.out + '|' + k].pts; }
+            e.moves++; e.gain += d; e.who.push([`${t.in} for ${t.out}`, d]); }
+        }
+        e.who.sort((a, b) => b[1] - a[1]); out.push(e);
+      }
+      return out;
+    }
+  });
+
   // ---- ownership: how much of what we do is what everyone does ----
   const BANDS = [['Under 5%', 0, 5], ['5 to 10%', 5, 10], ['10 to 25%', 10, 25], ['25 to 50%', 25, 50], ['Over 50%', 50, 101]];
   window.LGX.BANDS = BANDS;
@@ -1492,6 +1524,54 @@ window.dash = (() => {
       el.append(h('div', 'lg-sub', h('div', 'lg-swap', who(r.out, `sold ${pounds(cost.outPrice)}`), h('div', 'lg-board', mark(h('div', 'lg-led off', String(r.outPts)), 'moveScores', 'outPts', w), mark(h('div', 'lg-led on', String(r.inPts)), 'moveScores', 'inPts', w)), who(r.in, `bought ${pounds(cost.inPrice)}`)), strip,
         cost.inEnd ? h('div', 'lg-meta', `Price since: ${r.in} ${money(Math.round((cost.inEnd - cost.inPrice) * 10) / 10)}, ${r.out} ${money(Math.round((cost.outEnd - cost.outPrice) * 10) / 10)}`) : null,
         h('div', 'lg-sub-foot', miniShirt(r.manager, 18), `${r.manager}, GW${r.gw}, ${r.weeks} ${r.weeks === 1 ? 'week' : 'weeks'}`, h('b', 'lg-num1 ' + (good ? 'up' : 'down'), signed(r.swing)))));
+    }
+  });
+
+  // ---- how many transfers, and when -----------------------------------------------------------------------
+  dash.draw('move-count', (el) => {
+    const p = P(), gws = d3.range(Math.max(2, p.from), p.to + 1), all = rows('transfers'), wk = rows('weeks'); el.replaceChildren();
+    if (!gws.length) { el.append(h('p', 'lg-note', 'Transfers start in gameweek 2.')); return; }
+    const mine = (m, g) => all.filter((t) => t.manager === m && +t.gw === g), sum = (m) => d3.sum(gws, (g) => mine(m, g).length), most = d3.greatest(ORDER, sum), top = ORDER.filter((m) => sum(m) === sum(most));
+    el.append(h('p', 'lg-verdict', top.length > 1 ? `${top.join(' and ')} made the most: ${sum(most)} each` : `${most} made the most: ${one(sum(most), 'transfer')}`));
+    const grid = h('div', 'lg-tri lg-count'); grid.style.gridTemplateColumns = `auto repeat(${gws.length}, minmax(34px, 1fr)) auto`; grid.style.minWidth = gws.length * 38 + 140 + 'px';
+    grid.append(h('span', 'lg-tri-n')); for (const g of gws) { const b = h('button', 'lg-tri-g', String(g)); b.type = 'button'; b.setAttribute('aria-label', `See gameweek ${g}`); b.addEventListener('click', () => openWeek(g)); grid.append(b); } grid.append(h('span', 'lg-tri-w', 'Total'));
+    const box = h('div', 'lg-tri-scroll', grid), hold = h('div', 'lg-chart', box); hold.style.minHeight = '0'; const tip = tipFor(hold);
+    for (const m of ORDER) {
+      grid.append(h('span', 'lg-tri-n', miniShirt(m, 20), m));
+      for (const g of gws) {
+        const t = mine(m, g), w = wk.find((r) => r.manager === m && +r.gw === g), tag = { wildcard: 'WC', freehit: 'FH' }[w.chip], c = h('button', 'lg-tri-c lg-count-c' + (t.length ? '' : ' none'), String(t.length), tag ? h('i', '', tag) : null, +w.hit ? h('i', '', `\u2212${w.hit}`) : null); c.type = 'button';
+        c.setAttribute('aria-label', `${m}, gameweek ${g}: ${one(t.length, 'transfer')}${tag ? `, ${CHIP[w.chip]}` : ''}`);
+        if (t.length) { c.style.background = `color-mix(in srgb, ${colorOf(m)} ${Math.min(90, 24 + t.length * 16)}%, var(--color-panel))`; if (t.length > 2) c.style.color = inkOn(colorOf(m)); }
+        const show = () => { const a = c.getBoundingClientRect(), b = hold.getBoundingClientRect(); tip.show(a.left - b.left + a.width / 2, a.top - b.top, h('div', 'lg-tip-h', `${m}, gameweek ${g}${tag ? `: ${CHIP[w.chip]}` : ''}`), ...(t.length ? t.slice(0, 8).map((q) => tr(`${q.in} for ${q.out}`, points(q.swing))) : [h('div', '', 'No transfers')]), ...(t.length ? [h('div', 'lg-meta', 'Points that week, new player minus old')] : []), ...(t.length > 8 ? [h('div', '', `and ${t.length - 8} more`)] : [])); };
+        c.addEventListener('pointerenter', show); c.addEventListener('focus', show); c.addEventListener('pointerleave', () => tip.hide()); c.addEventListener('blur', () => tip.hide()); c.addEventListener('click', () => openWeek(g)); grid.append(c);
+      }
+      grid.append(h('b', 'lg-tri-w', String(sum(m))));
+    }
+    el.append(hold);
+    const hits = d3.sum(wk.filter(window.LGX.inRange), (w) => +w.hit);
+    el.append(h('p', 'lg-note', `WC is a Wildcard and FH a Free Hit, which allow any number of transfers. ${hits ? `Points paid for extra transfers: ${ORDER.map((m) => `${m} ${d3.sum(wk.filter((w) => w.manager === m && window.LGX.inRange(w)), (w) => +w.hit)}`).join(', ')}.` : 'Nobody paid points for an extra transfer.'}`));
+  });
+
+  // ---- chips --------------------------------------------------------------------------------------------------
+  const CHIP_ICON = { wildcard: 'WC', freehit: 'FH', bboost: 'BB', '3xc': 'TC' };
+  dash.draw('chip-line', (el) => { const c = rows('chipPlays'); const b = d3.greatest(c, (r) => r.gain); el.textContent = !c.length ? 'Nobody has played a chip yet' : c.length === 1 ? `Only ${b.manager} has played a chip` : `Best chip so far: ${b.manager}\u2019s ${CHIP[b.chip]}, ${points(b.gain)} in gameweek ${b.gw}`; });
+  dash.draw('chip-cards', (el) => {
+    const c = rows('chipPlays'), next = NEXT ? NEXT.id : 39; el.replaceChildren();
+    for (const m of ORDER) {
+      const mine = c.filter((r) => r.manager === m), net = d3.sum(mine, (r) => r.gain), box = squad(m, h('span', 'lg-squad-tot', h('b', '', mine.length ? points(net) : '')));
+      // Each of the four comes twice: once up to gameweek 19, once after.
+      for (const half of LAST >= 20 || next > 19 ? [2, 1] : [1]) {
+        box.append(h('p', 'lg-why-h', half === 1 ? 'First set, up to gameweek 19' : 'Second set, from gameweek 20'));
+        for (const k of ['wildcard', 'freehit', 'bboost', '3xc']) {
+          const r = mine.find((q) => q.chip === k && (q.gw <= 19) === (half === 1)), gone = !r && half === 1 && next > 19;
+          const say = !r ? (gone ? 'Expired unused' : 'Not played yet') : { bboost: () => `Bench brought in ${one(r.gain, 'point')}`, '3xc': () => `${r.who.length ? r.who[0][0] : 'Nobody'} tripled`, freehit: () => `Scored ${r.points}, his usual team would have had ${r.old}`, wildcard: () => `${one(r.moves, 'swap')}, counted while the new players stayed` }[k]();
+          const row = h('div', 'lg-chip' + (r ? '' : ' off'), h('span', 'lg-chip-i', CHIP_ICON[k]), h('div', '', h('div', 'lg-name', h('span', '', CHIP[k] + (r ? `, GW${r.gw}` : ''))), h('div', 'lg-meta', say), r ? h('div', 'lg-meta', `Week total ${r.points}, average manager ${r.average}`) : null), r ? h('div', 'lg-num1 ' + (r.gain > 0 ? 'up' : r.gain < 0 ? 'down' : ''), points(r.gain)) : null);
+          if (r) { const b = h('button', 'lg-chip-b', row); b.type = 'button'; b.addEventListener('click', () => openWeek(r.gw)); b.setAttribute('aria-label', `See ${m}'s gameweek ${r.gw}`); box.append(b);
+            if (r.who.length > 1) box.append(h('div', 'lg-chip-w', ...r.who.map(([n, v]) => h('span', '', `${n} `, h('b', v > 0 ? 'up' : v < 0 ? 'down' : '', k === 'bboost' ? String(v) : points(v)))))); }
+          else box.append(row);
+        }
+      }
+      el.append(box);
     }
   });
 
