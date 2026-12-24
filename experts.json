@@ -5,68 +5,105 @@
   {
    "who": "Let's Talk FPL",
    "where": "YouTube",
-   "url": "https://www.youtube.com/watch?v=lSZbUU2vJ30",
+   "url": "https://www.youtube.com/watch?v=93tCSszZ0ZA",
+   "gw": 17,
+   "kind": "next",
+   "written": "2026-12-24",
    "buy": [
-    "Rogers",
     "Thiago",
-    "Ødegaard",
-    "Gabriel"
+    "Jacquet",
+    "Wirtz"
    ],
    "wait": [
-    "João Pedro",
-    "Muharemović"
+    "João Pedro"
    ],
    "sell": [
-    "Konsa"
+    "Virgil",
+    "Brobbey"
    ],
-   "says": "Rogers is his favorite Chelsea pick, for his minutes and goal threat. He prefers Thiago to João Pedro, who may be rested over Christmas. Muharemović is a good long-term pick, but the next match is hard, so he'd wait for gameweek 18.",
-   "doing": "Undecided when he recorded. He may replace Konsa, and is tempted by João Pedro. His team video comes out on Thursday.",
-   "moves": []
+   "keep": [
+    "Gibbs-White",
+    "Szoboszlai"
+   ],
+   "captain": "Haaland",
+   "says": "He took Thiago over João Pedro because the minutes are safer, though João Pedro is his better long-term pick. Virgil hasn't trained, so he would sell. He wouldn't drop Haaland over the talk of a rest.",
+   "doing": "Has already bought Thiago. He plans to captain Haaland and leave Calvert-Lewin on the bench.",
+   "moves": [],
+   "reasons": {
+    "Thiago": "Takes penalties, plays close to 90 minutes and has kind matches",
+    "Jacquet": "One of the two best Liverpool picks right now",
+    "Wirtz": "One of the two best Liverpool picks right now",
+    "João Pedro": "Two months out, so he may not start every match over Christmas",
+    "Virgil": "Hadn't trained by Wednesday, with four matches close together",
+    "Brobbey": "Has a significant injury",
+    "Gibbs-White": "Strong underlying numbers and nearly always plays 90 minutes",
+    "Szoboszlai": "Keeps starting, and is probably first choice for penalties",
+    "Haaland": "Still gets chances in most matches, even away"
+   }
   },
   {
    "who": "FPL Focal",
    "where": "YouTube",
-   "url": "https://www.youtube.com/watch?v=n9NbeORLdYg",
+   "url": "https://www.youtube.com/watch?v=RHdAtqMftKU",
+   "gw": 17,
+   "kind": "next",
+   "written": "2026-12-23",
    "buy": [
-    "Jacquet",
-    "Muharemović",
-    "Raya",
-    "Thiago"
+    "Palmer",
+    "Gabriel"
    ],
    "wait": [],
-   "sell": [],
-   "captain": "Haaland",
-   "says": "If he were buying a defender it would be Jacquet or Muharemović. He likes Thiago's next three matches, with a warning that he is one yellow card from a ban. He'd keep Isak unless it unlocks a bigger move.",
-   "doing": "Has one free transfer and will make one of these two moves.",
+   "sell": [
+    "Szoboszlai"
+   ],
+   "keep": [
+    "Rogers"
+   ],
+   "says": "He wants more Chelsea for their next five matches, even though Palmer has been disappointing. Gabriel is his other option, for Arsenal's run of matches. He'd only buy Everton defenders on a Free Hit.",
+   "doing": "Has one free transfer, and plans to use it on Palmer.",
    "moves": [
     [
      "Szoboszlai",
      "Palmer",
-     "maybe"
+     "likely"
     ],
     [
      "Vuskovic",
      "Gabriel",
      "maybe"
     ]
-   ]
+   ],
+   "reasons": {
+    "Palmer": "Chelsea's next five matches are against teams that give up a lot of points",
+    "Gabriel": "Very good matches ahead, and he expects clean sheets to return",
+    "Szoboszlai": "Makes room for a second Chelsea player",
+    "Rogers": "Chelsea's next five matches are very good"
+   }
   },
   {
    "who": "Gianni Butticè FPL",
    "where": "YouTube",
-   "url": "https://www.youtube.com/watch?v=yGwLeft0yrE",
+   "url": "https://www.youtube.com/watch?v=yqCgGAzMO9Q",
+   "gw": 17,
+   "kind": "next",
+   "written": "2026-12-24",
    "buy": [
-    "Neto",
-    "O.Dango",
-    "Thiago"
+    "Thiago",
+    "Neto"
    ],
-   "wait": [],
+   "wait": [
+    "Gakpo"
+   ],
    "sell": [
     "Tavernier",
     "N.Jackson"
    ],
-   "says": "Neto is his pick to be different: good minutes, set pieces and an easy run. He wants at least one Brentford attacker, and is likely to sell Tavernier and Jackson.",
-   "doing": "Has three free transfers. The first move is close to certain, the second likely.",
+   "keep": [
+    "Gibbs-White"
+   ],
+   "captain": "Haaland",
+   "says": "He is targeting Coventry and Ipswich with Brentford and Chelsea players. Neto is his low-owned pick, and Gakpo is the back-up plan for gameweek 19. He ranks De Cuyper second and Thiago third for captain.",
+   "doing": "Has swapped Jackson for Thiago, and is about 80% sure of Tavernier to Neto. Calvert-Lewin goes to the bench.",
    "moves": [
     [
      "N.Jackson",
@@ -78,63 +115,157 @@
      "Neto",
      "likely"
     ]
-   ]
+   ],
+   "reasons": {
+    "Thiago": "Plays 90 minutes and faces Ipswich, Coventry and Palace",
+    "Neto": "Set pieces, long minutes and two promoted teams next",
+    "Gakpo": "Just back from injury, so he'd rather look at him for gameweek 19",
+    "Tavernier": "Four matches without a return, and hard away matches next",
+    "Gibbs-White": "His underlying numbers are still excellent",
+    "Haaland": "Playing very well, and City's goals come from him"
+   }
   },
   {
    "who": "FPL Raptor",
    "where": "YouTube",
-   "url": "https://www.youtube.com/watch?v=81WeRQf-o8g",
+   "url": "https://www.youtube.com/watch?v=Mb6VbQalt8E",
+   "gw": 17,
+   "kind": "next",
+   "written": "2026-12-24",
    "buy": [
-    "Rogers",
-    "Neto"
+    "Wirtz",
+    "Jacquet",
+    "Thiago"
    ],
    "wait": [
-    "Alysson",
-    "Manzambi"
+    "Barry"
    ],
-   "sell": [],
-   "says": "With four gameweeks close together, he wants players who always play. That means Rogers first, then Neto, and keeping Gibbs-White. He'd avoid Alysson and Manzambi for now.",
-   "doing": "Has already bought a Chelsea attacker, and plans a Free Hit in gameweek 18.",
-   "moves": []
+   "sell": [
+    "N.Jackson"
+   ],
+   "keep": [
+    "Gibbs-White",
+    "Groß",
+    "Ødegaard"
+   ],
+   "captain": "Haaland",
+   "says": "Wirtz is the first midfielder he would buy, and Jacquet the first defender. He sees little between Thiago and João Pedro, but has doubts about João Pedro's minutes.",
+   "doing": "Has already swapped Tavernier for Rogers. He has two free transfers left and leans towards using both, but hadn't decided when he recorded.",
+   "moves": [
+    [
+     "N.Jackson",
+     "Thiago",
+     "likely"
+    ],
+    [
+     "Kinsky",
+     "Dubravka",
+     "likely"
+    ]
+   ],
+   "reasons": {
+    "Wirtz": "Good matches, goal threat, chances created and long minutes",
+    "Jacquet": "Liverpool's coming matches are very good",
+    "Thiago": "Good match, penalties and minutes",
+    "Barry": "Good value for the long term, but not needed this week",
+    "N.Jackson": "No penalties or set pieces, and his matches aren't great",
+    "Gibbs-White": "Minutes, penalties, set pieces and a good match",
+    "Groß": "Penalties, set pieces and always on the pitch",
+    "Ødegaard": "Good matches, starting with a leaky Palace defense",
+    "Haaland": "The other options aren't convincing enough"
+   }
   },
   {
    "who": "Tom Freeman, Fantasy Football Scout",
    "where": "Article",
-   "url": "https://www.fantasyfootballscout.co.uk/2026/12/22/pedro-alysson-evanilson-calafiori-buy-keep-or-sell-in-gameweek-17",
+   "url": "https://www.fantasyfootballscout.co.uk/2026/12/24/the-scout-squad-our-top-picks-for-fpl-gameweek-17-3",
+   "gw": 17,
+   "kind": "next",
+   "written": "2026-12-24",
    "buy": [
+    "Verbruggen",
+    "Pickford",
+    "Kinsky",
+    "De Cuyper",
+    "Branthwaite",
+    "Gabriel",
+    "Jacquet",
+    "Kayode",
+    "B.Fernandes",
+    "Wirtz",
+    "Palmer",
+    "Gomez",
+    "O.Dango",
+    "Haaland",
     "Thiago",
     "João Pedro",
-    "Muharemović",
-    "Calvert-Lewin"
-   ],
-   "wait": [
-    "Alysson"
-   ],
-   "sell": [
-    "Calafiori",
-    "Evanilson",
-    "Tavernier"
-   ],
-   "says": "Sell Calafiori, who has been benched in two of the last four. Buy Thiago. João Pedro is a buy only if you accept the risk over his minutes."
-  },
-  {
-   "who": "The Scout, official FPL",
-   "where": "Article, republished",
-   "url": "https://www.newsbeep.com/us/958792/",
-   "buy": [
-    "João Pedro",
-    "O.Dango",
-    "Cunha",
-    "Jacquet"
+    "Calvert-Lewin",
+    "Havertz"
    ],
    "wait": [],
    "sell": [],
-   "says": "Four tips for this gameweek, mostly for kind fixtures. Jacquet is picked for his defensive points and threat from set pieces."
+   "keep": [],
+   "says": "These are his best picks for this gameweek alone, not long-term buys. He leans on Brentford against Ipswich and Brighton against Fulham. João Pedro's minutes worry him a little.",
+   "reasons": {
+    "Verbruggen": "Few teams have scored less than Fulham",
+    "De Cuyper": "Few teams have scored less than Fulham",
+    "Pickford": "Sunderland are without Brobbey",
+    "Branthwaite": "Often earns defensive points, and Sunderland are without Brobbey",
+    "Kayode": "Attacks Ipswich's weak left side",
+    "O.Dango": "Attacks Ipswich's weak left side",
+    "Thiago": "Ipswich haven't kept a clean sheet this season",
+    "Gomez": "Leads Brighton for shots lately, and Fulham are short at left-back",
+    "Wirtz": "Three goals and four assists in seven gameweeks",
+    "Palmer": "Takes penalties, and Coventry concede a lot at home",
+    "João Pedro": "Probably needed up front, as Welbeck is out of form",
+    "Havertz": "Scored in his last two matches",
+    "Calvert-Lewin": "Villa can struggle with crosses and headers"
+   }
+  },
+  {
+   "who": "The Scout, official FPL",
+   "where": "Article",
+   "url": "https://www.premierleague.com/en/news/4803735/scout-selection-best-fantasy-team-for-gameweek-17",
+   "gw": 17,
+   "kind": "next",
+   "written": "2026-12-24",
+   "buy": [
+    "De Cuyper",
+    "Jacquet",
+    "Hume",
+    "B.Fernandes",
+    "Wirtz",
+    "O.Dango",
+    "Groß",
+    "Haaland",
+    "Thiago",
+    "João Pedro"
+   ],
+   "wait": [],
+   "sell": [],
+   "keep": [],
+   "captain": "B.Fernandes",
+   "says": "This is their best team for the gameweek, with three Brentford players. Bruno Fernandes is captain ahead of Haaland for his home form. The goalkeeper is Brentford's stand-in, Valdimarsson, as a one-week pick.",
+   "reasons": {
+    "De Cuyper": "Plays high up the pitch and adds goals and assists to clean sheets",
+    "Jacquet": "Strong for defensive points, and Hull are without McBurnie",
+    "Hume": "Cheap, and involved in five goals in four gameweeks",
+    "B.Fernandes": "Averages 9.3 points a start at home",
+    "Wirtz": "Three goals and four assists in his last seven",
+    "O.Dango": "In form, with three opponents from the bottom six",
+    "Groß": "Takes set pieces and penalties, and has scored in two in a row",
+    "Haaland": "Has scored in five gameweeks in a row",
+    "Thiago": "Gets big chances, takes penalties and is rarely taken off",
+    "João Pedro": "Back from injury with good matches ahead"
+   }
   },
   {
    "who": "Oli Poole, Fantasy Football Hub",
    "where": "Article",
    "url": "https://www.fantasyfootballhub.co.uk/articles/fantasy-premier-league-ultimate-guide-fpl-tips",
+   "gw": 17,
+   "kind": "next",
+   "written": "2026-12-24",
    "buy": [
     "Barnes",
     "Dewsbury-Hall",
@@ -145,31 +276,63 @@
    "sell": [
     "Isak"
    ],
-   "says": "Buy Barnes, keep Gibbs-White and sell Isak. Dewsbury-Hall, Branthwaite and Thiago are his less-owned picks."
+   "keep": [
+    "Gibbs-White"
+   ],
+   "says": "Barnes is his main buy, Gibbs-White the one to hold and Isak the one to sell. Dewsbury-Hall, Branthwaite and Thiago are his less-owned picks.",
+   "reasons": {
+    "Barnes": "Reliable minutes, full of confidence and shares the penalties",
+    "Dewsbury-Hall": "Takes some set pieces, and Sunderland give up chances away",
+    "Branthwaite": "A good chance of a clean sheet and defensive points",
+    "Thiago": "Very good matches for the next few weeks",
+    "Isak": "Four matches without a return, and fewer minutes lately",
+    "Gibbs-White": "Plays the full 90, which helps in a busy period"
+   }
   },
   {
    "who": "All About FPL",
    "where": "Article",
-   "url": "https://allaboutfpl.com/2026/12/fpl-gameweek-17-transfer-tips-players-to-buy-avoid-sell-hold/",
+   "url": "https://allaboutfpl.com/2026/12/fpl-gw17-scout-picks-based-on-stats-analysis-and-matchups/",
+   "gw": 17,
+   "kind": "next",
+   "written": "2026-12-24",
    "buy": [
+    "Raya",
+    "Muharemović",
+    "De Cuyper",
+    "Jacquet",
+    "Rogers",
+    "Groß",
+    "Wirtz",
+    "Ødegaard",
     "Thiago",
-    "O.Dango",
-    "Rogers"
+    "João Pedro",
+    "Haaland"
    ],
-   "wait": [
-    "Barnes",
-    "Calvert-Lewin"
-   ],
-   "sell": [
-    "Isak",
-    "Evanilson"
-   ],
-   "says": "Buy for fixtures: Thiago, Dango and Rogers. They'd avoid Barnes and Calvert-Lewin this week, and would keep Calafiori."
+   "wait": [],
+   "sell": [],
+   "keep": [],
+   "says": "This is their best team for the gameweek. They prefer Rogers to Palmer for his threat in open play. João Pedro is a risk they think is worth taking, and Haaland is a safe captain.",
+   "reasons": {
+    "Raya": "Arsenal's defensive numbers are still among the best",
+    "Muharemović": "Steady defensive points in a strong Leeds defense",
+    "De Cuyper": "The top-scoring defender, and Fulham are missing Robinson",
+    "Jacquet": "Good for defensive points, and Hull create very little",
+    "Rogers": "Coventry have conceded ten goals in three matches",
+    "Groß": "Scored in each of his last two, and leads midfielders for points",
+    "Wirtz": "Has created more chances than anyone in the league",
+    "Ødegaard": "Palace have conceded more than any other team",
+    "Thiago": "More chances in recent matches, and Ipswich concede plenty",
+    "João Pedro": "Coventry are weak in defense, and Welbeck hasn't impressed",
+    "Haaland": "Six goals in his last five matches"
+   }
   },
   {
    "who": "Adam Zdroik, RotoWire",
    "where": "Article",
    "url": "https://www.rotowire.com/soccer/article/fpl-gameweek-17-rankings-best-players-captain-picks-gw17-152870",
+   "gw": 17,
+   "kind": "next",
    "buy": [
     "Thiago",
     "Barry",
