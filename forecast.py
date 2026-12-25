@@ -13,6 +13,8 @@ from collections import defaultdict
 from datetime import date, datetime
 from pathlib import Path
 
+import ranges
+
 LAST_SEASON = json.loads((Path(__file__).parent / "last_season.json").read_text(encoding="utf-8"))  # share of minutes, points per 90
 # model.json learned from past seasons only, so it is the fair one to test on this season's weeks.
 # model_now.json has also learned from this season up to the last finished gameweek (see retrain.py), and makes the forecasts.
@@ -187,7 +189,7 @@ def facts(f, k, club, rival, home, form, days):
 
 
 def judge(f, model):
-    """Ask the model: expected points, chance of 8 or more, chance of an hour."""
+    """Ask the model: expected points, chance of 8 or more, chance of an hour, chance of playing at all, points if he only plays a little."""
     x = [f[n] for n in model["features"]]
     ask = lambda part: sum(walk(t, x) for t in model["trees"][part])
     chance = lambda part: 1 / (1 + math.exp(-ask(part)))
@@ -197,7 +199,7 @@ def judge(f, model):
     line = sum(w * (1 if n == "start" else flat.get(n, 0)) for n, w in model["line"].items())
     hour, some = chance("full"), chance("any")
     points = hour * (.5 * ask("points") + .5 * line) + max(0, some - hour) * ask("cameo") + (ask("defence") if f["pos"] else 0)
-    return max(0, points), chance("haul"), hour
+    return max(0, points), chance("haul"), hour, max(some, hour), ask("cameo")
 
 
 def predict(ids, weeks, players, points, fixtures, clubs, market, upto, news, model=NOW):
@@ -221,13 +223,16 @@ def predict(ids, weeks, players, points, fixtures, clubs, market, upto, news, mo
             mine = [x for x in fixtures if x["event"] == g and club in (x["team_h"], x["team_a"])]
             days = [x["kickoff_time"][:10] for x in mine if x["kickoff_time"]]
             ready = available(p, k, date.fromisoformat(min(days)), backs) if news and days else 1
-            total, quiet, hour = 0, 1, 0
+            total, quiet, hour, parts = 0, 1, 0, []
             if f and ready:
                 for x in mine:
                     home = int(x["team_h"] == club)
-                    got, haul, full = judge(facts(f, min(k + 1, 5), club, x["team_a"] if home else x["team_h"], home, form, breaks(x, club, fixtures)), model)
+                    rival = x["team_a"] if home else x["team_h"]
+                    seen = facts(f, min(k + 1, 5), club, rival, home, form, breaks(x, club, fixtures))
+                    got, haul, full, some, cameo = judge(seen, model)
                     total, quiet, hour = total + got, quiet * (1 - haul), max(hour, full)
-            out[p["id"], g] = (ready * total, ready * (1 - quiet), ready * hour)
+                    parts.append(((ready, got, full, some, cameo), (rival, home, seen["them"])))
+            out[p["id"], g] = (ready * total, ready * (1 - quiet), ready * hour, len(mine), parts)
     return out
 
 
@@ -254,25 +259,55 @@ def outlook(squads, weeks, players, points, fixtures, clubs, market, name):
                 e = round(xp[i, g], 2)
                 rows.append({"manager": m, "gw": g, "player": name[i], "club": who[i]["club"], "pos": who[i]["pos"], "line": "eleven" if i in eleven else "bench",
                              "captain": int(i == captain), "expected": e, "counted": round(e * (2 if i == captain else 1), 2)})
-    ahead = {}
+    club_of = {p["id"]: int(next(c for c, short in clubs.items() if short == p["club"])) for p in players}
+    known, ahead = ranges.learn(players, club_of, points, fixtures, upto), {}
     for i in name:
-        ahead[i] = [{"gw": g, "xp": round(xp[i, g], 2), "big": round(full[i, g][1], 3), "hour": round(full[i, g][2], 3), "vs": [
+        ahead[i] = [{"gw": g, "xp": round(xp[i, g], 2), "big": round(full[i, g][1], 3), "hour": round(full[i, g][2], 3), **ranges.figures(i, who[i]["pos"], *full[i, g][3:], *full[i, g][1:3], known), "vs": [
             [clubs[str(f["team_a"])], 1] if clubs[str(f["team_h"])] == who[i]["club"] else [clubs[str(f["team_h"])], 0]
             for f in fixtures if f["event"] == g and who[i]["club"] in (clubs[str(f["team_h"])], clubs[str(f["team_a"])])]} for g in weeks]
     # Each club's attack and defence compared with the average: above 1 scores more, or concedes more, than most.
-    club_of = {p["id"]: int(next(c for c, short in clubs.items() if short == p["club"])) for p in players}
     attack, defence, _ = strengths(fixtures, points, club_of, upto)
     return rows, ahead, {short: [round(attack[int(c)], 2), round(defence[int(c)], 2)] for c, short in clubs.items()}
 
 
-def backtest(players, points, fixtures, clubs, market, shown, final):
-    """Replay past weeks with only the data available then, against simply using each player's average."""
+def backtest(players, points, fixtures, clubs, market, popular, final):
+    """Replay past weeks with only the data available then, against simply using each player's average. popular(g): who to test in gameweek g."""
     miss = plain = n = 0
     for g in [g for g in final if g >= 7][-10:]:
-        for (i, _), (v, _, _) in predict(shown, [g], players, points, fixtures, clubs, market, g - 1, False, PAST).items():
+        for (i, _), (v, *_) in predict(popular(g), [g], players, points, fixtures, clubs, market, g - 1, False, PAST).items():
             past = [points[w][str(i)]["total_points"] for w in range(1, g) if str(i) in points[w]]
             if not points[g - 1].get(str(i)) or not past:
                 continue
             real = points[g].get(str(i), {}).get("total_points", 0)
             miss, plain, n = miss + (v - real) ** 2, plain + (sum(past) / len(past) - real) ** 2, n + 1
     return {"players": n, "model": round((miss / n) ** .5, 3), "average": round((plain / n) ** .5, 3)} if n else {}
+
+def news_then(players, out):
+    """Every player with the news he had at a past deadline. out: {player: [status, news, when it was added]}."""
+    fit, was = {"status": "a", "news": "", "chance_of_playing_next_round": None}, []
+    for p in players:
+        row = out.get(str(p["id"]))
+        chance = re.search(r"(\d+)% chance", row[1] or "") if row else None
+        was.append({**p, **({"status": row[0], "news": row[1] or "", "chance_of_playing_next_round": int(chance[1]) if chance else 0} if row else fit)})
+    return was
+
+
+def range_test(players, points, fixtures, clubs, market, popular, final, absences):
+    """How often three gameweeks landed inside the range, and how often a big score was said and happened.
+
+    Uses the news known before each deadline, as the forecasts do, and only players forecast 1 or more per match. popular(g): who to test in gameweek g."""
+    where, inside, hauls = {p["id"]: p["pos"] for p in players}, [], []
+    scored = lambda i, g: points[g].get(str(i), {}).get("total_points", 0)
+    for g in [g for g in final if g >= 7 and str(g) in absences][-10:]:
+        weeks = [w for w in (g, g + 1, g + 2) if w in final]
+        said = predict(popular(g), weeks, news_then(players, absences[str(g)]), points, fixtures, clubs, market, g - 1, True, PAST)
+        for i in {i for i, _ in said}:
+            if said[i, g][0] >= 1:
+                hauls.append((said[i, g][1], scored(i, g) >= 8))
+            ahead = [(round(xp, 2), ranges.figures(i, where[i], n, parts, big, hour, None)["sd"], round(hour, 3)) for xp, big, hour, n, parts in (said[i, w] for w in weeks)]
+            if len(weeks) == 3 and sum(a[0] for a in ahead) >= 3:
+                low, high = ranges.over_weeks(ahead)
+                inside.append(low <= sum(scored(i, w) for w in weeks) <= high)
+    share = lambda x: round(sum(x) / len(x), 3)
+    return {**({"next3": {"tests": len(inside), "inside": share(inside)}} if inside else {}),
+            **({"haul": {"tests": len(hauls), "said": share([s for s, _ in hauls]), "happened": share([h for _, h in hauls])}} if hauls else {})}

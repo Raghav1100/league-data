@@ -29,6 +29,8 @@ def build():
     final = {g for g in weeks_so_far if events[g]["finished"] and events[g]["data_checked"]}
     points = {g: read(f"points/{g}.json") for g in weeks_so_far}
     who, history = {p["id"]: p for p in players}, {int(k): v for k, v in read("players_history.json").items()}
+    # Why players were out or doubtful at each deadline: {gameweek: {player: [status, news, when it was added]}}. A gameweek that isn't there is unknown.
+    absences = read("absences.json") if (DATA / "absences.json").exists() else {}
     squad = {(m, g): sorted(teams[m][str(g)]["picks"], key=lambda p: p["position"]) for m in teams for g in weeks_so_far}
 
     # Everyone owns two goalkeepers, so all goalkeeper ownership halved is the number of teams.
@@ -68,7 +70,7 @@ def build():
     # One line per player, with a value for each week, to keep the file small. The page unpacks it.
     t_players = [{**about(i), "pts": [scored(i, g) for g in weeks_so_far], "played": [played(i, g) for g in weeks_so_far],
                   "cost": [price(i, g) / 10 for g in weeks_so_far], "owned": [owned_by(i, g) for g in weeks_so_far],
-                  **{short: [stat(i, g, full) for g in weeks_so_far] for short, full in STATS.items()}, "news": who[i]["news"] or "", "status": who[i]["status"]} for i in sorted(shown)]
+                  **{short: [stat(i, g, full) for g in weeks_so_far] for short, full in STATS.items()}, "news": who[i]["news"] or "", "status": who[i]["status"], "absent": {g: out[str(i)] for g, out in absences.items() if str(i) in out}} for i in sorted(shown)]
 
     t_picks, t_weeks = [], []
     for m in teams:
@@ -103,13 +105,17 @@ def build():
         row["next"] = ahead.get(by_name[row["player"]], [])
 
     # Test the forecast on players people actually pick.
-    regulars = ours | {i for i in shown if max(owned_by(i, g) for g in weeks_so_far) >= 8}
+    # Only those who were already popular before the week tested: a big score makes a player popular, so later weeks would give the answer away.
+    popular = lambda g: {i for i in history if any(owned_by(i, w) >= 8 for w in range(1, g))}
+    # The accuracy line also leaves out anyone who has never started a match: he is only shown because one of us owned him.
+    started = {p["id"] for p in players if p["starts"]}
+    past = players, points, read("fixtures.json"), read("clubs.json"), history
     # What the world's top managers did in the last finished week, what everyone is doing now, and this week's expert views.
     top, crowd, experts = outside(name, who, upcoming, team_count[last])
     league = {
         "info": {"last": last, "final": sorted(final), "built": datetime.now(timezone.utc).isoformat(timespec="minutes"),
                  "events": [{"id": e["id"], "deadline": e["deadline_time"]} for e in meta["events"]],
-                 "strength": strength, "top": top, "crowd": crowd, "experts": experts, "trained": forecast.NOW.get("through", 0), "codes": {name[i]: who[i]["code"] for i in shown}, "clubs": {p["club"]: p["team_code"] for p in players}, "test": forecast.backtest(players, points, read("fixtures.json"), read("clubs.json"), history, regulars, sorted(final))},
+                 "strength": strength, "absentWeeks": sorted(int(g) for g in absences), "top": top, "crowd": crowd, "experts": experts, "trained": forecast.NOW.get("through", 0), "codes": {name[i]: who[i]["code"] for i in shown}, "clubs": {p["club"]: p["team_code"] for p in players}, "test": {**forecast.backtest(*past, lambda g: popular(g) & started, sorted(final)), **forecast.range_test(*past, popular, sorted(final), absences)}},
         "picks": t_picks, "players": t_players, "weeks": t_weeks, "transfers": t_transfers,
         "holdings": t_holdings, "priceMoves": t_moves, "forecast": t_forecast,
     }

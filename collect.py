@@ -73,6 +73,11 @@ def tidy_history(rows):
     return out
 
 
+def not_fit(players, played):
+    """Why each player who isn't fit is out or doubtful: FPL's status, its news and when that news was added."""
+    return {str(p["id"]): [p["status"], p["news"], p["news_added"]] for p in players if p["status"] != "a" and p["id"] in played}
+
+
 # ---------- 3. CHECK ----------
 def check(teams, points):
     """Each team's score should equal its players' points times their multipliers."""
@@ -133,6 +138,12 @@ def main():
         if e["is_next"]:
             ruled_out[str(e["id"])] = [p["id"] for p in game["elements"] if p["status"] != "a" and (p["chance_of_playing_next_round"] or 0) <= 25]
 
+    # Why each of them was out, so an injury can be told from a suspension later. Never changed once the deadline has passed.
+    absences = load("absences.json", {})
+    for e in game["events"]:
+        if e["is_next"] and datetime.fromisoformat(e["deadline_time"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
+            absences[str(e["id"])] = not_fit(game["elements"], {p["id"] for p in game["elements"] if p["minutes"]})
+
     wrong = check(teams, points)
     final = {e["id"] for e in started if e["finished"] and e["data_checked"]}
     bad_final = [w for w in wrong if w["gw"] in final]
@@ -149,7 +160,7 @@ def main():
     }
 
     # Everything arrived, so save it. Unchanged files stay identical and cause no commit.
-    files = {"players.json": tidy_players(game), "teams.json": teams, "managers.json": managers, "players_history.json": history, "ruled_out.json": ruled_out,
+    files = {"players.json": tidy_players(game), "teams.json": teams, "managers.json": managers, "players_history.json": history, "ruled_out.json": ruled_out, "absences.json": absences,
              "fixtures.json": [{k: f[k] for k in ("id", "event", "kickoff_time", "team_h", "team_a", "team_h_score", "team_a_score", "started", "finished", "finished_provisional")} for f in fixtures],
              "clubs.json": {t["id"]: t["short_name"] for t in game["teams"]}, "meta.json": meta,
              **{f"points/{gw}.json": p for gw, p in points.items()}}
